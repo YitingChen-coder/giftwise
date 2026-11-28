@@ -1,4 +1,4 @@
-import type { Offer, OffersResponse } from "./types";
+import type { Offer, OffersResponse, PriceStats } from "./types";
 
 type SerpShoppingResult = {
   title?: string;
@@ -33,7 +33,7 @@ export async function findOffers(query: string, maxPrice: number): Promise<Offer
   if (json.error) {
     if (/run out of searches|plan/i.test(json.error)) throw new Error("SERPAPI_QUOTA");
     if (/hasn't returned any results/i.test(json.error)) {
-      return save(key, { query, offers: [], overBudgetCount: 0, fetchedAt: new Date().toISOString() });
+      return save(key, { query, offers: [], overBudgetCount: 0, stats: null, fetchedAt: new Date().toISOString() });
     }
     throw new Error("SERPAPI_ERROR");
   }
@@ -51,12 +51,13 @@ export async function findOffers(query: string, maxPrice: number): Promise<Offer
       rating: r.rating,
       reviews: r.reviews,
       match: matchLevel(query, r.title!),
+      condition: conditionOf(r.source!, r.title!),
     }))
     .filter((o) => o.link.startsWith("https://"));
 
   const inBudget = all.filter((o) => o.price <= maxPrice);
-  // When a store has several listings, keep its close match rather than a loosely related item.
-  const ordered = [...inBudget.filter((o) => o.match === "close"), ...inBudget.filter((o) => o.match !== "close")];
+  // When a store has several listings, keep its close, new listing rather than a loosely related or used one.
+  const ordered = [...inBudget].sort((a, b) => rank(a) - rank(b));
 
   // Prefer one offer per retailer so the comparison actually spans stores.
   const seen = new Set<string>();
@@ -69,14 +70,15 @@ export async function findOffers(query: string, maxPrice: number): Promise<Offer
     picked.push(o);
     if (picked.length === 6) break;
   }
-  // Close matches first (cheapest first), then similar items. So the "best price" is never
-  // an accessory or a different product that just happens to be cheaper.
-  picked.sort((a, b) => (a.match === b.match ? 0 : a.match === "close" ? -1 : 1) || a.price - b.price);
+  // Comparable listings (close match, new) first, cheapest first; then resale, then similar items.
+  // So the "best price" is never an accessory, a different product, or a used item.
+  picked.sort((a, b) => rank(a) - rank(b) || a.price - b.price);
 
   return save(key, {
     query,
     offers: picked,
     overBudgetCount: all.length - inBudget.length,
+    stats: priceStats(picked.filter((o) => rank(o) === 0)),
     fetchedAt: new Date().toISOString(),
   });
 }
@@ -107,4 +109,35 @@ export function matchLevel(query: string, title: string): "close" | "similar" {
   const t = new Set(words(title));
   const hit = q.filter((w) => t.has(w)).length;
   return hit / q.length >= 0.6 ? "close" : "similar";
+}
+
+/** 0 = comparable (close match, new), 1 = close but resale, 2 = similar item. */
+function rank(o: Offer): number {
+  if (o.match !== "close") return 2;
+  return o.condition === "resale" ? 1 : 0;
+}
+
+// Marketplaces where listings are mostly individual or resale sellers.
+const RESALE_STORES = /^(mercari|poshmark|depop|thredup|offerup|swappa|back market|facebook marketplace|etsy - .*vintage)/i;
+// "used" only as a condition ("Used - Good", "(Used)"), not "used to / used for".
+const RESALE_TITLE = /\b(used(?!\s+(to|for|in|with|by|as)\b)|pre-?owned|refurbished|renewed|open[- ]box|like new|second[- ]hand)\b/i;
+
+/**
+ * Resale when the store is a resale marketplace, the seller is an individual on eBay
+ * ("eBay - some_seller"), or the title says it is used / refurbished / open box.
+ */
+export function conditionOf(source: string, title: string): "new" | "resale" {
+  const s = source.trim();
+  if (RESALE_STORES.test(s)) return "resale";
+  if (/^ebay\s*-\s*\S/i.test(s)) return "resale";
+  if (RESALE_TITLE.test(title)) return "resale";
+  return "new";
+}
+
+function priceStats(list: Offer[]): PriceStats | null {
+  if (!list.length) return null;
+  const p = list.map((o) => o.price).sort((a, b) => a - b);
+  const mid = Math.floor(p.length / 2);
+  const median = p.length % 2 ? p[mid] : (p[mid - 1] + p[mid]) / 2;
+  return { count: p.length, low: p[0], median: Math.round(median * 100) / 100, high: p[p.length - 1] };
 }
