@@ -5,6 +5,7 @@ import type { GiftIdea, Preferences, Profile, RecommendResponse } from "@/lib/ty
 import ProfileCard from "./ProfileCard";
 import Inspire, { type QuizResult, type THEMES } from "./Inspire";
 import KnowPath from "./KnowPath";
+import GiftNote from "./GiftNote";
 import { OffersPanel, Spinner, isComparable, money, storeName, type OfferState } from "./Offers";
 
 const RECIPIENTS = [
@@ -45,6 +46,7 @@ export default function GiftFinder() {
   const [error, setError] = useState("");
   const [refinement, setRefinement] = useState("");
   const [lastRefine, setLastRefine] = useState("");
+  const [moreState, setMoreState] = useState<"idle" | "loading" | "error">("idle");
   const [offers, setOffers] = useState<Record<string, OfferState>>({});
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileDirty, setProfileDirty] = useState(false);
@@ -75,6 +77,7 @@ export default function GiftFinder() {
       setProfileDirty(false);
       setCheck({ grounding: r.grounding, coverage: r.coverage });
       setOpen(null);
+      setMoreState("idle");
       setRefinement("");
       setLastRefine(refine ?? (withProfile ? "Updated tags" : ""));
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -82,6 +85,26 @@ export default function GiftFinder() {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadMore() {
+    if (!prefs || moreState === "loading") return;
+    setMoreState("loading");
+    try {
+      const res = await fetch("/api/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prefs, previous: ideas, more: true, profile: profile ?? undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      const r = data as RecommendResponse;
+      const shown = new Set(ideas.map((i) => i.name.toLowerCase()));
+      setIdeas((cur) => [...cur, ...r.ideas.filter((i) => !shown.has(i.name.toLowerCase()))]);
+      setMoreState("idle");
+    } catch {
+      setMoreState("error");
     }
   }
 
@@ -425,6 +448,12 @@ export default function GiftFinder() {
                               {storeCount > 1 && <span className="text-muted/80"> · {storeCount} stores</span>}
                             </span>
                           )}
+                          <GiftNote
+                            recipient={prefs.recipient}
+                            gift={idea.name}
+                            occasion={prefs.occasion}
+                            facts={profile?.facts.map((f) => f.label) ?? []}
+                          />
                         </div>
                       </div>
                     </div>
@@ -433,6 +462,32 @@ export default function GiftFinder() {
                 );
               })}
             </ol>
+
+            {ideas.length < 20 && (
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={loadMore}
+                  disabled={moreState === "loading" || loading}
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-forest ring-1 ring-forest/40 transition hover:bg-forest hover:text-ivory disabled:opacity-60"
+                >
+                  {moreState === "loading" ? (
+                    <>
+                      <Spinner /> Finding 5 different ideas…
+                    </>
+                  ) : (
+                    <>
+                      <span aria-hidden className="text-gold">✦</span> Show 5 more ideas
+                    </>
+                  )}
+                </button>
+                {moreState === "error" && (
+                  <p role="alert" className="text-sm text-burgundy">
+                    Couldn&apos;t load more ideas just now. Please try again.
+                  </p>
+                )}
+              </div>
+            )}
 
             <form
               onSubmit={(e) => {

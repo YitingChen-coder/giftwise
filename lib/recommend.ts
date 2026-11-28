@@ -89,6 +89,7 @@ export async function recommendGifts(
   previous: GiftIdea[] = [],
   refinement = "",
   givenProfile?: Profile,
+  more = false,
 ): Promise<RecommendResponse> {
   const openai = getClient();
   const extract = !givenProfile;
@@ -106,7 +107,13 @@ export async function recommendGifts(
     { role: "system", content: SYSTEM },
     { role: "user", content: lines.join("\n") },
   ];
-  if (previous.length && refinement) {
+  if (previous.length && more) {
+    messages.push({ role: "assistant", content: JSON.stringify({ ideas: previous.map(({ name, why, estPrice, searchQuery }) => ({ name, why, estPrice, searchQuery })) }) });
+    messages.push({
+      role: "user",
+      content: "Show 5 MORE gift ideas, all different from every idea above: no repeats and no close variants. Explore other categories too. Keep covering the profile.",
+    });
+  } else if (previous.length && refinement) {
     messages.push({ role: "assistant", content: JSON.stringify({ ideas: previous.map(({ name, why, estPrice, searchQuery }) => ({ name, why, estPrice, searchQuery })) }) });
     messages.push({ role: "user", content: `Refinement: ${refinement}\nKeep covering every interest in the profile.` });
   }
@@ -167,6 +174,12 @@ export async function recommendGifts(
     } catch (e) {
       console.error("coverage retry failed:", e instanceof Error ? e.message : e);
     }
+  }
+
+  // "Show more": drop anything already shown.
+  if (more) {
+    const shown = new Set(previous.map((i) => key(i.name)));
+    ideas = ideas.filter((i) => !shown.has(key(i.name)));
   }
 
   // Server-side guardrail: never show an idea the model itself priced above budget.
