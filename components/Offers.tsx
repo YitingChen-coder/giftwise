@@ -19,7 +19,7 @@ export function Spinner() {
 export const isComparable = (o: Offer) => o.tier === "same" && o.condition !== "resale";
 export const storeName = (o: Offer) => o.source.split(" - ")[0];
 
-export function OffersPanel({ state, budget }: { state?: OfferState; budget: number }) {
+export function OffersPanel({ state, budget, onRetry }: { state?: OfferState; budget: number; onRetry?: () => void }) {
   if (!state || state.status === "loading") {
     return (
       <div className="border-t border-line bg-ivory/60 px-4 py-5 sm:px-6" aria-live="polite">
@@ -36,8 +36,13 @@ export function OffersPanel({ state, budget }: { state?: OfferState; budget: num
   }
   if (state.status === "error") {
     return (
-      <div role="alert" className="border-t border-line bg-burgundy/5 px-6 py-5 text-sm text-burgundy">
-        {state.message}
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-burgundy/5 px-6 py-5 text-sm text-burgundy">
+        <span>{state.message}</span>
+        {onRetry && !/used up|aren't connected/.test(state.message) && (
+          <button type="button" onClick={onRetry} className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-burgundy ring-1 ring-burgundy/30 hover:bg-burgundy/5">
+            Try again
+          </button>
+        )}
       </div>
     );
   }

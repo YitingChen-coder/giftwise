@@ -110,7 +110,7 @@ export default function KnowPath() {
             </h2>
           </div>
           <div className="mt-4">
-            <OffersPanel state={state} budget={searched.max} />
+            <OffersPanel state={state} budget={searched.max} onRetry={() => search(searched.q, searched.max)} />
           </div>
         </section>
       )}

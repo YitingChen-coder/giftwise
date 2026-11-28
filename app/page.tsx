@@ -28,7 +28,7 @@ export default function Home() {
             Gift ideas are written by AI (OpenAI). Prices come live from Google Shopping via SerpApi and may exclude shipping and tax.
             Always confirm on the retailer&apos;s site.
           </p>
-          <p>GiftWise v1 · a class project for Design, Build, Ship (MPCS 51238). Not affiliated with any retailer; no affiliate links.</p>
+          <p>GiftWise v2 · a class project for Design, Build, Ship (MPCS 51238). Not affiliated with any retailer; no affiliate links.</p>
         </div>
       </footer>
     </div>

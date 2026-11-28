@@ -83,6 +83,7 @@ export default function GiftFinder() {
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
+      if (!prefs) requestAnimationFrame(() => document.getElementById("form-error")?.scrollIntoView({ behavior: "smooth", block: "center" }));
     } finally {
       setLoading(false);
     }
@@ -117,9 +118,9 @@ export default function GiftFinder() {
     requestIdeas({ recipient: recipient.trim(), budget: b, interests: interests.trim(), occasion });
   }
 
-  async function compare(idea: GiftIdea) {
+  async function compare(idea: GiftIdea, retry = false) {
     const key = idea.searchQuery;
-    setOpen((cur) => (cur === key ? null : key));
+    if (!retry) setOpen((cur) => (cur === key ? null : key));
     if (!prefs || offers[key]?.status === "done" || offers[key]?.status === "loading") return;
     setOffers((o) => ({ ...o, [key]: { status: "loading" } }));
     try {
@@ -199,7 +200,7 @@ export default function GiftFinder() {
         {(
           [
             ["find", "✦", "Help me find a gift", "Ideas from what you know about them"],
-            ["know", "⌕", "I know what I want", "Go straight to prices"],
+            ["know", "→", "I know what I want", "Go straight to prices"],
           ] as const
         ).map(([m, icon, label, sub]) => (
           <button
@@ -334,7 +335,7 @@ export default function GiftFinder() {
           </fieldset>
 
           {error && !prefs && (
-            <p role="alert" className="flex items-start gap-2 rounded-xl bg-burgundy/8 px-4 py-3 text-sm text-burgundy ring-1 ring-burgundy/20">
+            <p id="form-error" role="alert" className="flex items-start gap-2 rounded-xl bg-burgundy/8 px-4 py-3 text-sm text-burgundy ring-1 ring-burgundy/20">
               <span aria-hidden>!</span> {error}
             </p>
           )}
@@ -457,7 +458,7 @@ export default function GiftFinder() {
                         </div>
                       </div>
                     </div>
-                    {isOpen && <OffersPanel state={st} budget={prefs.budget} />}
+                    {isOpen && <OffersPanel state={st} budget={prefs.budget} onRetry={() => compare(idea, true)} />}
                   </li>
                 );
               })}

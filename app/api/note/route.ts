@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { writeNotes } from "@/lib/note";
-import { clientIp, rateLimit } from "@/lib/rateLimit";
+import { BUSY_MESSAGE, clientIp, globalModelBudget, rateLimit } from "@/lib/rateLimit";
 
 const Body = z.object({
   recipient: z.string().trim().min(1).max(80),
@@ -14,6 +14,7 @@ export async function POST(req: Request) {
   if (!rateLimit(`note:${clientIp(req)}`, 20, 60 * 60 * 1000)) {
     return NextResponse.json({ error: "You've written a lot of notes this hour. Please try again a bit later." }, { status: 429 });
   }
+  if (!globalModelBudget()) return NextResponse.json({ error: BUSY_MESSAGE }, { status: 503 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   try {

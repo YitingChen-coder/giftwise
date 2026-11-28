@@ -20,3 +20,13 @@ export function clientIp(req: Request): string {
   const fwd = req.headers.get("x-forwarded-for");
   return fwd?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
 }
+
+/**
+ * Global ceiling on model-backed requests per server instance, across all IPs. Per-IP limits stop
+ * one person; this caps total spend if many IPs (or a spoofed header) hammer the API at once.
+ */
+export function globalModelBudget(): boolean {
+  return rateLimit("global:model", Number(process.env.GLOBAL_MODEL_CALLS_PER_HOUR) || 300, 60 * 60 * 1000);
+}
+
+export const BUSY_MESSAGE = "GiftWise is very busy right now. Please try again in a few minutes.";
