@@ -15,6 +15,21 @@ const Body = z.object({
     .max(8)
     .optional(),
   refinement: z.string().trim().max(300).optional(),
+  profile: z
+    .object({
+      facts: z
+        .array(
+          z.object({
+            label: z.string().trim().min(1).max(40),
+            kind: z.enum(["interest", "constraint", "trait"]),
+            quote: z.string().trim().max(200),
+            starred: z.boolean().optional(),
+          }),
+        )
+        .max(12),
+      removed: z.array(z.string().trim().max(40)).max(12),
+    })
+    .optional(),
 });
 
 export async function POST(req: Request) {
@@ -26,8 +41,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please fill in who it's for, a budget between $5 and $2,000, and a few details about them." }, { status: 400 });
   }
   try {
-    const { prefs, previous, refinement } = parsed.data;
-    const result = await recommendGifts(prefs, previous, refinement);
+    const { prefs, previous, refinement, profile } = parsed.data;
+    const result = await recommendGifts(prefs, previous, refinement, profile);
     if (!result.ideas.length) {
       return NextResponse.json({ error: "We couldn't find ideas that fit that budget. Try a higher budget or different details." }, { status: 422 });
     }

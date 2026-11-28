@@ -5,11 +5,45 @@ export type Preferences = {
   occasion?: string;
 };
 
+export const CATEGORIES = ["practical", "personal", "experience", "hobby", "treat"] as const;
+export type Category = (typeof CATEGORIES)[number];
+
 export type GiftIdea = {
   name: string;
   why: string;
   estPrice: number;
   searchQuery: string;
+  category?: Category;
+  /** Labels of the profile facts this idea uses. */
+  covers?: string[];
+  /** Exact phrases from the shopper's own words that support the reason (checked on the server). */
+  evidence?: string[];
+  /** Claims the grounding check removed from the reason, because the shopper never said them. */
+  removedClaims?: string[];
+};
+
+/** One thing the shopper told us about the recipient, shown as an editable tag. */
+export type ProfileFact = {
+  label: string;
+  kind: "interest" | "constraint" | "trait";
+  /** The shopper's own words this fact comes from. */
+  quote: string;
+  /** Starred: at least one idea must use it. */
+  starred?: boolean;
+};
+
+export type Profile = {
+  facts: ProfileFact[];
+  /** Labels the shopper removed; the model must not use them. */
+  removed: string[];
+};
+
+export type RecommendResponse = {
+  ideas: GiftIdea[];
+  profile: Profile;
+  removedOverBudget: number;
+  grounding: { checked: boolean; fixed: number };
+  coverage: { interests: number; missing: string[]; retried: boolean };
 };
 
 export type Offer = {

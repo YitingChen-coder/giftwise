@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { GiftIdea, Offer, OffersResponse, Preferences } from "@/lib/types";
+import type { GiftIdea, Offer, OffersResponse, Preferences, Profile, RecommendResponse } from "@/lib/types";
+import ProfileCard from "./ProfileCard";
 
 const RECIPIENTS = [
   { label: "Partner", icon: "♥" },
@@ -48,10 +49,13 @@ export default function GiftFinder() {
   const [refinement, setRefinement] = useState("");
   const [lastRefine, setLastRefine] = useState("");
   const [offers, setOffers] = useState<Record<string, OfferState>>({});
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileDirty, setProfileDirty] = useState(false);
+  const [check, setCheck] = useState<Pick<RecommendResponse, "grounding" | "coverage"> | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
-  async function requestIdeas(p: Preferences, refine?: string) {
+  async function requestIdeas(p: Preferences, refine?: string, withProfile?: Profile) {
     setLoading(true);
     setError("");
     if (!refine) requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -59,15 +63,23 @@ export default function GiftFinder() {
       const res = await fetch("/api/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(refine ? { prefs: p, previous: ideas, refinement: refine } : { prefs: p }),
+        body: JSON.stringify(
+          refine
+            ? { prefs: p, previous: ideas, refinement: refine, profile: withProfile }
+            : { prefs: p, profile: withProfile },
+        ),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong.");
+      const r = data as RecommendResponse;
       setPrefs(p);
-      setIdeas(data.ideas);
+      setIdeas(r.ideas);
+      setProfile(r.profile);
+      setProfileDirty(false);
+      setCheck({ grounding: r.grounding, coverage: r.coverage });
       setOpen(null);
       setRefinement("");
-      setLastRefine(refine ?? "");
+      setLastRefine(refine ?? (withProfile ? "Updated tags" : ""));
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -107,6 +119,9 @@ export default function GiftFinder() {
     setOpen(null);
     setError("");
     setLastRefine("");
+    setProfile(null);
+    setProfileDirty(false);
+    setCheck(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -300,6 +315,22 @@ export default function GiftFinder() {
               )}
             </div>
 
+            {check && <CheckLine check={check} />}
+
+            {profile && (
+              <ProfileCard
+                profile={profile}
+                ideas={ideas}
+                dirty={profileDirty}
+                loading={loading}
+                onChange={(p) => {
+                  setProfile(p);
+                  setProfileDirty(true);
+                }}
+                onApply={() => requestIdeas(prefs, undefined, profile)}
+              />
+            )}
+
             <ol className={`space-y-4 transition-opacity ${loading ? "opacity-50" : ""}`}>
               {ideas.map((idea, i) => {
                 const st = offers[idea.searchQuery];
@@ -324,7 +355,11 @@ export default function GiftFinder() {
                             ~{money(idea.estPrice)} · AI estimate
                           </span>
                         </div>
+                        {idea.category && (
+                          <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-gold">{idea.category}</p>
+                        )}
                         <p className="mt-2 text-[15px] leading-relaxed text-charcoal/85">{idea.why}</p>
+                        <Evidence idea={idea} />
                         <div className="mt-4 flex flex-wrap items-center gap-3">
                           <button
                             onClick={() => compare(idea)}
@@ -356,7 +391,7 @@ export default function GiftFinder() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (refinement.trim()) requestIdeas(prefs, refinement.trim());
+                if (refinement.trim()) requestIdeas(prefs, refinement.trim(), profile ?? undefined);
               }}
               id="refine-box" className="scroll-mt-20 space-y-4 rounded-2xl bg-forest p-5 text-ivory sm:p-6"
             >
@@ -420,6 +455,58 @@ export default function GiftFinder() {
   );
 }
 
+function CheckLine({ check }: { check: Pick<RecommendResponse, "grounding" | "coverage"> }) {
+  const { grounding, coverage } = check;
+  if (!grounding.checked) return null;
+  return (
+    <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-forest/5 px-4 py-2.5 text-sm text-forest ring-1 ring-forest/15">
+      <span>
+        <span aria-hidden>✓ </span>Every reason checked against your own words
+        {grounding.fixed > 0 && (
+          <span className="text-burgundy">
+            {" "}
+            · removed {grounding.fixed === 1 ? "a detail" : `details in ${grounding.fixed} reasons`} you never mentioned
+          </span>
+        )}
+      </span>
+      {coverage.interests > 0 && (
+        <span className="text-muted">
+          {coverage.missing.length
+            ? `Not covered yet: ${coverage.missing.join(", ")}`
+            : `All ${coverage.interests} interest${coverage.interests > 1 ? "s" : ""} covered`}
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** Shows which of the shopper's own words a reason rests on, and anything the check removed. */
+function Evidence({ idea }: { idea: GiftIdea }) {
+  if (!idea.evidence?.length && !idea.removedClaims?.length) return null;
+  return (
+    <div className="mt-2 space-y-1.5 text-xs">
+      {idea.evidence?.length ? (
+        <p className="flex flex-wrap items-center gap-1.5 text-muted">
+          <span>Based on what you said:</span>
+          {idea.evidence.map((q) => (
+            <mark key={q} className="rounded bg-gold/20 px-1.5 py-0.5 text-charcoal">
+              “{q}”
+            </mark>
+          ))}
+        </p>
+      ) : null}
+      {idea.removedClaims?.length ? (
+        <details className="text-muted">
+          <summary className="cursor-pointer select-none text-burgundy/90">Reason edited: removed a detail you didn&apos;t give</summary>
+          <p className="mt-1 pl-3">
+            The AI first wrote {idea.removedClaims.map((c) => `“${c}”`).join(", ")}. You never said that, so we took it out.
+          </p>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 function StepDot({ n }: { n: number }) {
   return (
     <span className="grid h-7 w-7 place-items-center rounded-full bg-forest font-sans text-sm font-semibold text-ivory" aria-hidden>
@@ -435,7 +522,7 @@ function Spinner() {
 function SkeletonList() {
   return (
     <div aria-live="polite" className="space-y-4">
-      <p className="text-sm text-muted">Thinking about who they are and what fits your budget…</p>
+      <p className="text-sm text-muted">Reading what you told us, picking five ideas within budget, then checking every reason against your own words…</p>
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex animate-pulse gap-4 rounded-2xl bg-paper p-6 ring-1 ring-line">
           <div className="h-10 w-10 rounded-full bg-line" />
