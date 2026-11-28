@@ -1,8 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { GiftIdea, Offer, OffersResponse, Preferences, Profile, RecommendResponse } from "@/lib/types";
+import type { GiftIdea, Preferences, Profile, RecommendResponse } from "@/lib/types";
 import ProfileCard from "./ProfileCard";
+import Inspire, { type QuizResult, type THEMES } from "./Inspire";
+import KnowPath from "./KnowPath";
+import { OffersPanel, Spinner, isComparable, money, storeName, type OfferState } from "./Offers";
 
 const RECIPIENTS = [
   { label: "Partner", icon: "♥" },
@@ -21,14 +24,6 @@ const EXAMPLES = [
   "Always cold, reads mystery novels, works from home.",
 ];
 
-type OfferState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "done"; data: OffersResponse };
-
-const money = (n: number) =>
-  n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: n % 1 ? 2 : 0 });
-
 const chip = (active: boolean) =>
   `inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-all ${
     active
@@ -37,6 +32,8 @@ const chip = (active: boolean) =>
   }`;
 
 export default function GiftFinder() {
+  const [mode, setMode] = useState<"find" | "know">("find");
+  const formRef = useRef<HTMLFormElement>(null);
   const [recipient, setRecipient] = useState("");
   const [budget, setBudget] = useState<string>("50");
   const [occasion, setOccasion] = useState("Christmas");
@@ -103,7 +100,7 @@ export default function GiftFinder() {
     if (!prefs || offers[key]?.status === "done" || offers[key]?.status === "loading") return;
     setOffers((o) => ({ ...o, [key]: { status: "loading" } }));
     try {
-      const res = await fetch(`/api/offers?${new URLSearchParams({ q: key, max: String(prefs.budget) })}`);
+      const res = await fetch(`/api/offers?${new URLSearchParams({ q: key, max: String(prefs.budget), idea: idea.name })}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Couldn't load prices.");
       setOffers((o) => ({ ...o, [key]: { status: "done", data } }));
@@ -123,6 +120,21 @@ export default function GiftFinder() {
     setProfileDirty(false);
     setCheck(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function applyTheme(t: (typeof THEMES)[number]) {
+    setInterests(t.text);
+    if ("budget" in t) setBudget(String(t.budget));
+    setError("");
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function onQuizDone(r: QuizResult) {
+    setRecipient(r.recipient);
+    setBudget(String(r.budget));
+    setInterests(r.interests);
+    setProfile(null);
+    requestIdeas({ recipient: r.recipient, budget: r.budget, interests: r.interests, occasion });
   }
 
   const firstLoad = loading && !prefs;
@@ -159,8 +171,42 @@ export default function GiftFinder() {
         </ol>
       </section>
 
+      {/* Two ways in */}
+      <div role="tablist" aria-label="How do you want to start?" className="grid grid-cols-2 gap-2 rounded-2xl bg-white/70 p-1.5 ring-1 ring-line sm:max-w-xl">
+        {(
+          [
+            ["find", "✦", "Help me find a gift", "Ideas from what you know about them"],
+            ["know", "⌕", "I know what I want", "Go straight to prices"],
+          ] as const
+        ).map(([m, icon, label, sub]) => (
+          <button
+            key={m}
+            role="tab"
+            type="button"
+            aria-selected={mode === m}
+            onClick={() => setMode(m)}
+            className={`rounded-xl px-3 py-2.5 text-left transition ${mode === m ? "bg-forest text-ivory shadow-sm" : "text-charcoal hover:bg-white"}`}
+          >
+            <span className="flex items-center gap-1.5 text-sm font-semibold">
+              <span aria-hidden className={mode === m ? "text-gold" : "text-burgundy"}>
+                {icon}
+              </span>
+              {label}
+            </span>
+            <span className={`mt-0.5 block text-xs ${mode === m ? "text-ivory/70" : "text-muted"}`}>{sub}</span>
+          </button>
+        ))}
+      </div>
+
+      {mode === "know" ? (
+        <KnowPath />
+      ) : (
+        <>
+      {!prefs && !loading && <Inspire onTheme={applyTheme} onQuizDone={onQuizDone} />}
+
       {/* Form */}
       <form
+        ref={formRef}
         onSubmit={onSubmit}
         onChange={() => error && setError("")}
         onClickCapture={(e) => {
@@ -451,6 +497,8 @@ export default function GiftFinder() {
           </section>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }
@@ -515,10 +563,6 @@ function StepDot({ n }: { n: number }) {
   );
 }
 
-function Spinner() {
-  return <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden />;
-}
-
 function SkeletonList() {
   return (
     <div aria-live="polite" className="space-y-4">
@@ -535,220 +579,5 @@ function SkeletonList() {
         </div>
       ))}
     </div>
-  );
-}
-
-const isComparable = (o: Offer) => o.match === "close" && o.condition !== "resale";
-const storeName = (o: Offer) => o.source.split(" - ")[0];
-
-function OffersPanel({ state, budget }: { state?: OfferState; budget: number }) {
-  if (!state || state.status === "loading") {
-    return (
-      <div className="border-t border-line bg-ivory/60 px-4 py-5 sm:px-6" aria-live="polite">
-        <p className="flex items-center gap-2 text-sm text-muted">
-          <Spinner /> Checking stores for real prices…
-        </p>
-        <div className="mt-4 space-y-2" aria-hidden>
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-12 animate-pulse rounded-lg bg-line/60" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-  if (state.status === "error") {
-    return (
-      <div role="alert" className="border-t border-line bg-burgundy/5 px-6 py-5 text-sm text-burgundy">
-        {state.message}
-      </div>
-    );
-  }
-  const { offers, fetchedAt, overBudgetCount, stats } = state.data;
-  const time = new Date(fetchedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const main = offers.filter((o) => o.match === "close");
-  const related = offers.filter((o) => o.match !== "close");
-  const best = main.find(isComparable);
-
-  return (
-    <div className="border-t border-line bg-ivory/70 px-4 py-5 sm:px-6" aria-live="polite">
-      {offers.length === 0 ? (
-        <p className="text-sm text-muted">
-          We didn&apos;t find store listings for this idea within {money(budget)}
-          {overBudgetCount > 0 ? ` (${overBudgetCount} listings were over budget)` : ""}. Try another idea, or adjust the ideas below.
-        </p>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-forest">Price comparison</p>
-            <p className="text-xs text-muted">
-              {offers.length} store{offers.length > 1 ? "s" : ""} within budget · checked {time}
-            </p>
-          </div>
-
-          {best ? (
-            <BestPrice offer={best} stats={stats} />
-          ) : (
-            <p className="mt-3 rounded-xl bg-white px-4 py-3 text-sm text-charcoal ring-1 ring-line">
-              We didn&apos;t find a new listing that clearly matches this idea, so there&apos;s no best price to recommend. The listings
-              below are used or related items. Check them before you buy.
-            </p>
-          )}
-
-          {main.length > 0 && <OfferTable offers={main} bestLink={best?.link} caption="Same idea, different stores" />}
-          {related.length > 0 && (
-            <OfferTable
-              offers={related}
-              caption="Related items"
-              note="Not the same product, so they're kept out of the best price."
-            />
-          )}
-        </>
-      )}
-      <p className="mt-4 text-[11px] leading-relaxed text-muted">
-        Prices from Google Shopping (via SerpApi), checked {time}. “View” opens the Google Shopping listing, where you can go to the store.
-        <strong> Close match</strong> means the listing title contains most key words of this idea. <strong>Resale</strong> means a
-        marketplace seller or a used, refurbished, or open-box item; resale listings never count as the best price. Each store appears
-        once. Shipping and tax may not be included. The price check compares today&apos;s stores only.{" "}
-        <strong>It isn&apos;t price history</strong>, and we won&apos;t guess history.
-      </p>
-    </div>
-  );
-}
-
-/** The answer first: where to buy, and whether that price is good compared with the other stores found today. */
-function BestPrice({ offer: o, stats }: { offer: Offer; stats: OffersResponse["stats"] }) {
-  let verdict: { tone: "good" | "ok" | "info"; text: string };
-  if (!stats || stats.count < 3) {
-    verdict = {
-      tone: "info",
-      text:
-        stats?.count === 2
-          ? "Only 2 stores sell a close match right now, too few to judge whether this is a good price."
-          : "Only 1 store sells a close match right now, so there's nothing to compare it with yet.",
-    };
-  } else {
-    const pct = Math.round(((stats.median - o.price) / stats.median) * 100);
-    verdict =
-      pct >= 5
-        ? { tone: "good", text: `Good price: ${pct}% below the typical price (${money(stats.median)}) across ${stats.count} stores today.` }
-        : { tone: "ok", text: `Typical price: close to the middle (${money(stats.median)}) of ${stats.count} stores today. Prices range ${money(stats.low)}–${money(stats.high)}.` };
-  }
-  return (
-    <div className="mt-3 overflow-hidden rounded-2xl bg-white shadow-sm ring-2 ring-gold">
-      <div className="flex flex-wrap items-center gap-3 p-4">
-        <Thumb src={o.thumbnail} size="h-16 w-16" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-burgundy">Best price</p>
-          <p className="text-base font-semibold leading-tight text-charcoal">
-            {o.priceText} <span className="font-normal text-muted">at</span> {storeName(o)}
-          </p>
-          <p className="truncate text-xs text-muted" title={o.title}>
-            {o.title}
-          </p>
-          {o.delivery && <p className="text-xs text-forest">{o.delivery}</p>}
-        </div>
-        <a
-          href={o.link}
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-          className="w-full shrink-0 rounded-full bg-burgundy px-4 py-2.5 text-center text-sm font-semibold text-ivory transition hover:bg-[#7a1f2e] sm:w-auto"
-        >
-          View ↗<span className="sr-only"> offer from {storeName(o)} on Google Shopping (opens in new tab)</span>
-        </a>
-      </div>
-      <p
-        className={`flex items-start gap-2 px-4 py-2.5 text-sm ${
-          verdict.tone === "good" ? "bg-forest/10 text-forest" : verdict.tone === "ok" ? "bg-gold/15 text-charcoal" : "bg-ivory text-muted"
-        }`}
-      >
-        <span aria-hidden>{verdict.tone === "good" ? "✓" : verdict.tone === "ok" ? "≈" : "i"}</span>
-        <span>{verdict.text}</span>
-      </p>
-    </div>
-  );
-}
-
-const COLS = "sm:grid sm:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_6.5rem_5rem_4.5rem] sm:items-center sm:gap-3";
-
-function OfferTable({ offers, caption, note, bestLink }: { offers: Offer[]; caption: string; note?: string; bestLink?: string }) {
-  return (
-    <div className="mt-5">
-      <p className="text-sm font-semibold text-charcoal">{caption}</p>
-      {note && <p className="text-xs text-muted">{note}</p>}
-      <div role="table" aria-label={caption} className="mt-2 overflow-hidden rounded-xl bg-white ring-1 ring-line">
-        <div role="row" className={`hidden border-b border-line bg-ivory/80 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted ${COLS}`}>
-          <span role="columnheader">Store</span>
-          <span role="columnheader">Listing</span>
-          <span role="columnheader">Delivery</span>
-          <span role="columnheader" className="text-right">Price</span>
-          <span role="columnheader" className="sr-only">Link</span>
-        </div>
-        {offers.map((o, i) => (
-          <OfferRow key={o.link + i} offer={o} isBest={o.link === bestLink} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function OfferRow({ offer: o, isBest }: { offer: Offer; isBest: boolean }) {
-  const store = storeName(o);
-  return (
-    <div
-      role="row"
-      className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-line px-3 py-3 last:border-b-0 ${COLS} ${isBest ? "bg-gold/10" : ""}`}
-    >
-      <div role="cell" className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 sm:col-start-auto sm:row-start-auto">
-        <Thumb src={o.thumbnail} size="h-9 w-9" />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-charcoal">{store}</p>
-          {isBest && <p className="text-[10px] font-bold uppercase tracking-wide text-burgundy">Best price</p>}
-        </div>
-      </div>
-      <div role="cell" className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:row-start-auto">
-        <p className="truncate text-xs text-muted" title={o.title}>
-          {o.title}
-        </p>
-        <p className="mt-1 flex flex-wrap gap-1">
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${o.match === "close" ? "bg-forest/10 text-forest" : "bg-line/70 text-muted"}`}>
-            {o.match === "close" ? "Close match" : "Similar item"}
-          </span>
-          {o.condition === "resale" && (
-            <span className="rounded-full bg-burgundy/10 px-2 py-0.5 text-[10px] font-semibold text-burgundy">Resale / used</span>
-          )}
-          {o.rating ? (
-            <span className="px-1 text-[11px] text-muted">
-              <span className="text-gold">★</span> {o.rating}
-              {o.reviews ? ` (${o.reviews.toLocaleString()})` : ""}
-            </span>
-          ) : null}
-        </p>
-      </div>
-      <p role="cell" className="row-start-3 text-xs text-forest sm:row-start-auto">
-        {o.delivery ?? <span className="hidden text-muted sm:inline">—</span>}
-      </p>
-      <p role="cell" className="col-start-2 row-start-1 text-right text-base font-semibold text-forest sm:col-start-auto sm:row-start-auto">
-        {o.priceText}
-      </p>
-      <div role="cell" className="col-start-2 row-start-3 text-right sm:col-start-auto sm:row-start-auto">
-        <a
-          href={o.link}
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-          className="inline-block rounded-full px-3 py-1 text-xs font-semibold text-burgundy ring-1 ring-burgundy/30 transition hover:bg-burgundy/5"
-        >
-          View ↗<span className="sr-only"> offer from {store} on Google Shopping (opens in new tab)</span>
-        </a>
-      </div>
-    </div>
-  );
-}
-
-function Thumb({ src, size }: { src?: string; size: string }) {
-  return src ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className={`${size} shrink-0 rounded-lg bg-white object-contain ring-1 ring-line`} loading="lazy" />
-  ) : (
-    <div className={`${size} shrink-0 rounded-lg bg-ivory ring-1 ring-line`} />
   );
 }

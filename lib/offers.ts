@@ -1,3 +1,4 @@
+import { labelOffers } from "./matchOffers";
 import type { Offer, OffersResponse, PriceStats } from "./types";
 
 type SerpShoppingResult = {
@@ -17,8 +18,8 @@ type SerpShoppingResult = {
 const CACHE_MS = 6 * 60 * 60 * 1000; // 6h: protects the free SerpApi quota
 const cache = new Map<string, { at: number; data: Omit<OffersResponse, "cached"> }>();
 
-export async function findOffers(query: string, maxPrice: number): Promise<OffersResponse> {
-  const key = `${query.toLowerCase()}|${maxPrice}`;
+export async function findOffers(query: string, maxPrice: number, target = query): Promise<OffersResponse> {
+  const key = `${query.toLowerCase()}|${target.toLowerCase()}|${maxPrice}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_MS) return { ...hit.data, cached: true };
 
@@ -33,7 +34,7 @@ export async function findOffers(query: string, maxPrice: number): Promise<Offer
   if (json.error) {
     if (/run out of searches|plan/i.test(json.error)) throw new Error("SERPAPI_QUOTA");
     if (/hasn't returned any results/i.test(json.error)) {
-      return save(key, { query, offers: [], overBudgetCount: 0, stats: null, fetchedAt: new Date().toISOString() });
+      return save(key, { query, offers: [], overBudgetCount: 0, stats: null, hiddenCount: 0, labeledBy: "words", fetchedAt: new Date().toISOString() });
     }
     throw new Error("SERPAPI_ERROR");
   }
@@ -50,13 +51,23 @@ export async function findOffers(query: string, maxPrice: number): Promise<Offer
       delivery: typeof r.delivery === "string" ? r.delivery : undefined,
       rating: r.rating,
       reviews: r.reviews,
-      match: matchLevel(query, r.title!),
+      tier: matchLevel(query, r.title!) === "close" ? ("same" as const) : ("alternative" as const),
       condition: conditionOf(r.source!, r.title!),
     }))
     .filter((o) => o.link.startsWith("https://"));
 
-  const inBudget = all.filter((o) => o.price <= maxPrice);
-  // When a store has several listings, keep its close, new listing rather than a loosely related or used one.
+  // Relevance check on the first in-budget listings (Google's order). Irrelevant ones are hidden.
+  // If the model call fails, fall back to the word-overlap rule already in each offer's tier.
+  const candidates = all.filter((o) => o.price <= maxPrice).slice(0, 16);
+  const tiers = await labelOffers(target === query ? query : `${target} (search: ${query})`, candidates.map((o) => o.title));
+  let hiddenCount = 0;
+  const inBudget: Offer[] = [];
+  candidates.forEach((o, i) => {
+    const t = tiers?.[i];
+    if (t === "irrelevant") hiddenCount += 1;
+    else inBudget.push(t ? { ...o, tier: t } : o);
+  });
+  // When a store has several listings, keep its best-fitting, new listing.
   const ordered = [...inBudget].sort((a, b) => rank(a) - rank(b));
 
   // Prefer one offer per retailer so the comparison actually spans stores.
@@ -68,17 +79,19 @@ export async function findOffers(query: string, maxPrice: number): Promise<Offer
     if (seen.has(s)) continue;
     seen.add(s);
     picked.push(o);
-    if (picked.length === 6) break;
+    if (picked.length === 8) break;
   }
-  // Comparable listings (close match, new) first, cheapest first; then resale, then similar items.
+  // Comparable listings (same product, new) first, cheapest first; then resale, other versions, alternatives.
   // So the "best price" is never an accessory, a different product, or a used item.
   picked.sort((a, b) => rank(a) - rank(b) || a.price - b.price);
 
   return save(key, {
     query,
     offers: picked,
-    overBudgetCount: all.length - inBudget.length,
+    overBudgetCount: all.filter((o) => o.price > maxPrice).length,
     stats: priceStats(picked.filter((o) => rank(o) === 0)),
+    hiddenCount,
+    labeledBy: tiers ? "ai" : "words",
     fetchedAt: new Date().toISOString(),
   });
 }
@@ -111,16 +124,17 @@ export function matchLevel(query: string, title: string): "close" | "similar" {
   return hit / q.length >= 0.6 ? "close" : "similar";
 }
 
-/** 0 = comparable (close match, new), 1 = close but resale, 2 = similar item. */
+/** 0 = comparable (same product, new), 1 = same but resale, 2 = other version, 3 = alternative. */
 function rank(o: Offer): number {
-  if (o.match !== "close") return 2;
-  return o.condition === "resale" ? 1 : 0;
+  if (o.tier === "same") return o.condition === "resale" ? 1 : 0;
+  return o.tier === "line" ? 2 : 3;
 }
 
 // Marketplaces where listings are mostly individual or resale sellers.
-const RESALE_STORES = /^(mercari|poshmark|depop|thredup|offerup|swappa|back market|facebook marketplace|etsy - .*vintage)/i;
+// Unclaimed Baggage resells lost luggage; FlexShopper is lease-to-own; PayMore buys and resells electronics.
+const RESALE_STORES = /^(mercari|poshmark|depop|thredup|offerup|swappa|back market|backmarket|facebook marketplace|unclaimed baggage|flexshopper|paymore|gazelle|decluttr|whatnot|etsy - .*vintage)/i;
 // "used" only as a condition ("Used - Good", "(Used)"), not "used to / used for".
-const RESALE_TITLE = /\b(used(?!\s+(to|for|in|with|by|as)\b)|pre-?owned|refurbished|renewed|open[- ]box|like new|second[- ]hand)\b/i;
+const RESALE_TITLE = /\b(used(?!\s+(to|for|in|with|by|as)\b)|pre-?owned|refurbished|renewed|open[- ]box|like[- ]new|second[- ]hand)\b/i;
 
 /**
  * Resale when the store is a resale marketplace, the seller is an individual on eBay

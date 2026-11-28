@@ -56,8 +56,12 @@ export type Offer = {
   rating?: number;
   reviews?: number;
   delivery?: string;
-  /** "close": the title contains most key words of the search; "similar": a related item. */
-  match?: "close" | "similar";
+  /**
+   * How the listing relates to the idea. same: it is the thing; line: another version of it
+   * (generation, size, bundle); alternative: a different product that could replace it.
+   * Only "same" (and new) listings can be the best price. Irrelevant listings are hidden.
+   */
+  tier: "same" | "line" | "alternative";
   /** "resale": marketplace seller or a used / refurbished / open-box listing. */
   condition: "new" | "resale";
 };
@@ -75,6 +79,10 @@ export type OffersResponse = {
   offers: Offer[];
   overBudgetCount: number;
   stats: PriceStats | null;
+  /** Listings hidden because they didn't fit the idea (accessories, unrelated items). */
+  hiddenCount: number;
+  /** "ai": tiers come from the relevance check; "words": fallback word-overlap rule. */
+  labeledBy: "ai" | "words";
   fetchedAt: string;
   cached: boolean;
 };

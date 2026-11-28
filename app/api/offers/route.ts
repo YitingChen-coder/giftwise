@@ -6,18 +6,19 @@ import { clientIp, rateLimit } from "@/lib/rateLimit";
 const Query = z.object({
   q: z.string().trim().min(2).max(120),
   max: z.coerce.number().min(1).max(2000),
+  idea: z.string().trim().max(120).optional(),
 });
 
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
-  const parsed = Query.safeParse({ q: sp.get("q"), max: sp.get("max") });
+  const parsed = Query.safeParse({ q: sp.get("q"), max: sp.get("max"), idea: sp.get("idea") ?? undefined });
   if (!parsed.success) return NextResponse.json({ error: "Invalid search." }, { status: 400 });
 
   if (!rateLimit(`off:${clientIp(req)}`, 20, 60 * 60 * 1000)) {
     return NextResponse.json({ error: "You've compared a lot of prices this hour. Please try again a bit later." }, { status: 429 });
   }
   try {
-    return NextResponse.json(await findOffers(parsed.data.q, parsed.data.max));
+    return NextResponse.json(await findOffers(parsed.data.q, parsed.data.max, parsed.data.idea || parsed.data.q));
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     console.error("offers failed:", msg);
