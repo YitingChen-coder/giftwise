@@ -1,0 +1,40 @@
+# What changed from v1 to v2, and why
+
+GiftWise v2 (live: https://giftwise-fawn.vercel.app). Focus area: **AI**. The standard I set in the proposal was
+trust: recommendations grounded in what the shopper said, and prices grounded in real listings.
+
+Each change links to a problem a tester hit, something I saw in my own walkthrough, or a question from class.
+
+## 1. Fixes where people got stuck
+
+| Change | Why (evidence from v1) | Issue |
+| --- | --- | --- |
+| **The price comparison answers first.** A gold "Best price $X at Store" card with a View button, then a table: store · listing · delivery · price. On phones it stacks into one card per store. | Tester 2: "the comparison could be more obvious." It's the step that answers "where should I buy it?" | #1 |
+| **"Is this a good price?" without inventing history.** A verdict against today's other stores: "Good price: 14% below the typical price ($35.71) across 5 stores today." With fewer than 3 stores, it says it can't judge. | Proposal pillar 3 ("Is this a good price?"). No free history source exists, and GiftWise never makes history up. | #13 |
+| **Resale and used listings are labelled** (Mercari, eBay individual sellers, Unclaimed Baggage, refurbished, open box…) and can never be the best price. | Walkthrough: Mercari and eBay resellers looked like stores. Testing v2 also found a "best price" Kindle from Unclaimed Baggage. | #2 |
+| **Grounding check on every reason.** A second model pass removes claims about the recipient that the shopper never made, and the card says what it removed ("Reason edited"). | Walkthrough: one reason said "not straining her knees", which I never wrote. | #3 |
+| **"Based on what you said"** under each reason quotes the shopper's own words. The server keeps only quotes that really appear in what they typed. | Makes grounding visible, so trust doesn't rely on taking the AI's word. | #3 |
+| **"What we heard" tags.** The AI's reading of the description as editable tags: ★ must include, × leave out, + add. Every kept interest must appear in at least one idea, with one retry if not. | "More practical" silently dropped the mystery-novel interest. | #4 |
+| **AI offer matching in tiers:** same product · other version · alternative · hidden (irrelevant). Only same-product, new listings count for best price. Hidden listings can be opened and checked. | The Mickey Mouse tote for "gardening tool set"; the class question "is an iPhone similar to any smartphone?" | #5 |
+
+## 2. What's next in the plan
+
+| Change | Why | Issue |
+| --- | --- | --- |
+| **Two ways in.** "Help me find a gift" or "I know what I want". The second skips the questions and goes straight to the comparison, with up to 3 "Worth a look instead" alternatives kept apart from the prices. | Tester 3: "if I already know what I want, it should be more focused." Class question: don't hijack a shopper who has already decided. | #6 |
+| **This-or-that quiz and theme tiles** for shoppers with no idea yet. | Testers 1 and 3 wanted inspiration before typing anything. | #6 |
+| **Variety:** a category on each idea (at least 3 per set) and "Show 5 more ideas". | Tester 1: "the variety could be richer." | #7 |
+| **AI card note** in warm / funny / short tones, from the same tags and with no invented memories. | Finishes the journey from "who is it for" to "what do I write in the card". | #14 |
+
+## 3. Evidence it works (`docs/eval-results.md`)
+- Reasons with a claim the shopper never made, judged by an independent gpt-4o: **15% → 8%** after the fixes the eval prompted. 22 invented details were caught and rewritten before shoppers saw them.
+- 40/40 reasons show a verbatim quote. 8/8 idea sets cover at least 3 categories. 0 interests dropped after "More practical".
+- Offers: 86% of "same product" listings judged correct by the judge, and 23 irrelevant listings hidden.
+
+## 4. Not in v2, on purpose
+- **Accounts, saved lists, Supabase:** no tester asked for an account, and it adds real security work. Deferred until after Dec 1 (#8, the shortlist, is the lighter first step).
+- **Price history:** still no free, permitted source. Once a database exists, GiftWise will record the prices it observes itself.
+
+## 5. Security and cost
+See `docs/security-review.md`: stateless routes (no accounts and no stored personal data), per-IP plus global
+rate limits, a token cap on every model call, keys out of the repo, an agent deny rule for `.env`, and an OpenAI spending limit.

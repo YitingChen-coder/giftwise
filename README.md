@@ -2,23 +2,27 @@
 
 AI gift ideas for U.S. holiday shoppers, plus live price comparison across retailers.
 
-**v1 core task:** say who the gift is for, your budget, and a bit about them → get 5 gift ideas within budget → tap one to compare real prices from different stores (each with store, price, link, and time checked) → refine the ideas in plain words if they're not right.
+**Core task (v2):** start either way →
+- **Help me find a gift:** take a 5-question quiz, pick a theme, or describe them → 5 ideas within budget, each with "Based on what you said" evidence → edit the "What we heard" tags or refine in plain words → compare real prices.
+- **I know what I want:** type the product → best price across stores, with a "good price?" verdict against today's stores and alternatives kept apart.
 
 - Live app: https://giftwise-fawn.vercel.app
-- Proposal: https://giftwise-project-proposal.vercel.app
-- v2 plan (from user testing): https://giftwise-project-proposal.vercel.app/v2.html · notes in `docs/user-testing-results.md` · eval in `docs/eval-results.md`
+- Proposal: https://giftwise-project-proposal.vercel.app · v2 plan: https://giftwise-project-proposal.vercel.app/v2.html
+- **What changed in v2 and why:** `docs/v2-changes.md`
+- Eval: `docs/eval-results.md` · Security pass: `docs/security-review.md` · Design review: `docs/design-review-v2.md`
+- Issues (v2 plan, stuck points first): https://github.com/YitingChen-coder/giftwise/issues?q=is%3Aissue
 
-## What's in v1, and what isn't
+## AI pipeline (focus area)
 
-| In v1 | Planned later |
-| --- | --- |
-| Guest use (no account) | Optional sign-in, saved gifts, gift lists |
-| AI ideas from structured inputs + free text (OpenAI, JSON-schema output) | Price history and "is this a good deal?" guidance |
-| Server-side budget guardrail: ideas the model prices over budget are dropped | Recommendation evals at scale |
-| Live offers from Google Shopping via SerpApi, filtered to the budget, one per store | Exact-variant product matching |
-| One-step refinement ("a bit cheaper", "more personal", …) | |
+| Step | File | Model call | Guardrail in code |
+| --- | --- | --- | --- |
+| Ideas + "What we heard" tags | `lib/recommend.ts` | gpt-4o-mini, strict JSON schema, 1,400 tokens | Tags kept only if their quote appears in the shopper's words; ideas over budget dropped; ≥3 categories; every kept interest covered (one retry) |
+| Grounding check | `lib/grounding.ts` | gpt-4o-mini, 800 tokens | Evidence must be verbatim; `mostlySaid()` stops false alarms on things the shopper did say |
+| Offer matching | `lib/matchOffers.ts` | gpt-4o-mini, 600 tokens | "Other version" needs a shared brand/model word; best price is chosen in code (same product, new only); falls back to the word rule |
+| Card note | `lib/note.ts` | gpt-4o-mini, 300 tokens | Facts only from the tags |
+| Eval | `scripts/eval-v2.mjs` | gpt-4o as independent judge | n/a |
 
-v1 does **not** show price history. No free source was available, and GiftWise never makes up history.
+v2 still does **not** show price history: no free source was available, and GiftWise never makes up history.
 
 ## Run locally
 
@@ -28,18 +32,21 @@ cp .env.example .env.local   # then add your own keys
 node --env-file=.env.local scripts/test-openai.mjs     # checks the OpenAI key
 node --env-file=.env.local scripts/test-serpapi.mjs    # checks SerpApi (uses 1 search)
 npm run dev
+# eval (local server started with RATE_LIMIT_OFF=1 npm run dev):
+node --env-file=.env.local scripts/eval-v2.mjs http://localhost:3000 --offers --verbose
 ```
 
 ## How it works
 
-- `app/api/recommend/route.ts` validates input (zod), rate-limits per IP, and calls `lib/recommend.ts`. That file asks OpenAI for 5 ideas in a strict JSON schema, then drops any idea priced over the budget.
-- `app/api/offers/route.ts` calls `lib/offers.ts` (SerpApi `google_shopping_light`; the older `google_shopping` engine returned no results in Nov 2026). It runs only when the user taps "Compare prices", which saves the free quota. Results are cached for 6 hours and limited to the budget.
-- `components/GiftFinder.tsx` is the whole UI.
+- `app/api/recommend/route.ts` → `lib/recommend.ts` → `lib/grounding.ts`: ideas, tags, coverage, grounding.
+- `app/api/offers/route.ts` → `lib/offers.ts` (SerpApi `google_shopping_light`, 6 h cache, resale detection, price stats) → `lib/matchOffers.ts` (tiers).
+- `app/api/note/route.ts` → `lib/note.ts`.
+- UI: `components/GiftFinder.tsx` (find path), `Inspire.tsx` (quiz and themes), `ProfileCard.tsx` (tags), `Offers.tsx` (comparison), `KnowPath.tsx` (I know what I want), `GiftNote.tsx`.
 
 ## Security and cost
 
 - API keys live only in `.env.local` (git-ignored) and Vercel environment variables. All calls to OpenAI and SerpApi happen on the server, so keys never reach the browser.
 - `.claude/settings.json` denies agents read access to `.env*` files.
-- No database in v1, so no row-level security is needed yet. When Supabase arrives in v2, RLS will be turned on for every table.
-- Pre-ship security review: `docs/security-review.md` (no high/medium findings).
+- No database in v2 (accounts deferred), so there is no row-level security to set up. When Supabase arrives, RLS goes on for every table.
+- Security pass (v2 and v1): `docs/security-review.md`.
 - OpenAI has a monthly spending limit. SerpApi stays on the free plan (~100 searches/month). Both routes are rate-limited per IP.
