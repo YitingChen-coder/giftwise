@@ -55,9 +55,11 @@ const jsonSchema = {
 } as const;
 
 const SYSTEM = `You fact-check gift recommendation reasons. The shopper's words are the ONLY source of truth about the recipient.
-A claim is UNSUPPORTED if it states or implies something about the recipient that the shopper did not say: health or body (knees, back, allergies), age, habits, possessions, skills, feelings, schedule, home, relationships, or preferences.
-Fine (NOT unsupported): benefits of the product itself ("keeps hands warm", "more comfortable while gardening", "hours of reading"), and reasonable links to what the shopper said ("since she reads mysteries, a new mystery fits").
-Be strict. Check every clause on its own. Specific habits, places, routines, and life events count as unsupported unless the shopper said them.
+A claim is UNSUPPORTED if it states or implies something about the recipient that the shopper did not say: health or body, age, habits, routines, how often they do something, where they do it, possessions, skills, feelings, life events, relationships, or preferences.
+Words that add a habit, frequency, or place are unsupported unless the shopper said them: "daily", "every morning", "on the go", "at work", "at home", "favorite", "always", "after retiring".
+SUPPORTED (never flag): anything the shopper said, including health details they gave (if they said "has bad knees", mentioning her knees is fine); benefits of the product itself ("keeps hands warm", "more comfortable while gardening"); and reasonable links to what they said ("since she reads mysteries, a new mystery fits").
+Check every clause on its own.
+Example. Shopper: "He likes coffee." Reason: "A travel mug for his daily coffee on the go, so he can enjoy his favorite drink at work." Unsupported: "daily", "on the go", "his favorite drink", "at work". Rewrite: "He likes coffee, so a good travel mug is something he can use with it."
 Example. Shopper: "She likes mystery novels and is always cold." Reason: "She's always cold and reads by the fireplace every night after retiring." Unsupported: "reads by the fireplace every night", "after retiring". Rewrite: "She's always cold, so this keeps her warm while she reads her mystery novels."
 For each reason: list unsupported claims, give a rewrite without them (keep the warm tone, 1-2 sentences), and copy 1-3 supporting phrases exactly from the shopper's words.`;
 
@@ -144,7 +146,9 @@ export async function groundReasons(
     const c = parsed.checks.find((x) => x.index === n);
     if (!c) return idea;
     const evidence = realQuotes([...c.evidence, ...(idea.evidence ?? [])], shopperWords);
-    const unsupported = c.unsupported.map((u) => u.trim()).filter(Boolean);
+    // Guard against false alarms: a flagged claim whose key words are mostly in the shopper's own
+    // words (e.g. "her bad knees" when they wrote "has bad knees") is supported, so it is ignored.
+    const unsupported = c.unsupported.map((u) => u.trim()).filter((u) => u && !mostlySaid(u, shopperWords));
     if (unsupported.length && c.rewrite.trim()) {
       fixed += 1;
       return { ...idea, why: c.rewrite.trim(), evidence, removedClaims: unsupported.slice(0, 3) };
@@ -152,4 +156,17 @@ export async function groundReasons(
     return { ...idea, evidence };
   });
   return { ideas: out, fixed };
+}
+
+/** True when at least half of a claim's key words appear in the shopper's words. */
+const HABIT = /\b(daily|every|each|always|usually|often|night|nights|morning|mornings|weekend|weekends|on the go|commute|at work|at home|favorite|favourite|routine|retir\w*)\b/i;
+
+export function mostlySaid(claim: string, source: string): boolean {
+  // A habit, frequency, or place word they never used makes the claim new information.
+  const habit = claim.match(HABIT);
+  if (habit && !norm(source).includes(habit[0].toLowerCase())) return false;
+  const words = content(claim);
+  if (!words.length) return true;
+  const src = new Set(content(source));
+  return words.filter((w) => src.has(w)).length / words.length >= 0.5;
 }

@@ -60,11 +60,11 @@ export async function findOffers(query: string, maxPrice: number, target = query
   // If the model call fails, fall back to the word-overlap rule already in each offer's tier.
   const candidates = all.filter((o) => o.price <= maxPrice).slice(0, 16);
   const tiers = await labelOffers(target === query ? query : `${target} (search: ${query})`, candidates.map((o) => o.title));
-  let hiddenCount = 0;
+  const hidden: OffersResponse["hidden"] = [];
   const inBudget: Offer[] = [];
   candidates.forEach((o, i) => {
     const t = tiers?.[i];
-    if (t === "irrelevant") hiddenCount += 1;
+    if (t === "irrelevant") hidden.push({ title: o.title, source: o.source, priceText: o.priceText, link: o.link });
     else inBudget.push(t ? { ...o, tier: t } : o);
   });
   // When a store has several listings, keep its best-fitting, new listing.
@@ -90,7 +90,8 @@ export async function findOffers(query: string, maxPrice: number, target = query
     offers: picked,
     overBudgetCount: all.filter((o) => o.price > maxPrice).length,
     stats: priceStats(picked.filter((o) => rank(o) === 0)),
-    hiddenCount,
+    hiddenCount: hidden.length,
+    hidden,
     labeledBy: tiers ? "ai" : "words",
     fetchedAt: new Date().toISOString(),
   });

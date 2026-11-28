@@ -1,4 +1,72 @@
-# Recommendation eval: November 17, 2026
+# Recommendation eval v2: November 28, 2026
+
+Script: `node --env-file=.env.local scripts/eval-v2.mjs http://localhost:3000 --offers --verbose`
+(local dev server with `RATE_LIMIT_OFF=1`, which is ignored in production builds).
+Models: gpt-4o-mini for ideas, the grounding check, and offer matching. **Judge: gpt-4o**, a different and stronger
+model that sees only the shopper's words and the final reasons, never GiftWise's own check.
+Offers: SerpApi `google_shopping_light`, U.S., top idea per case (1 search each).
+
+8 cases: the 6 from v1, the walkthrough case (mom: gardening, mystery novels, always cold), and a quiz-style case.
+
+## Headline numbers
+
+| What the proposal promised | v1 (Nov 17) | v2 first run | v2 after fixes |
+| --- | --- | --- | --- |
+| AI estimates within budget | 30/30 | 40/40 | 40/40 |
+| Reasons with unsupported claims (independent judge) | not measured (1 seen by hand: "knees") | 6/40 (15%) | **3/40 (8%)** |
+| Invented details caught and rewritten before the shopper sees them | no check | 6 | 22 |
+| Reasons showing the shopper's own words as evidence | 0 | 40/40 | 40/40 |
+| Sets with at least 3 gift categories | not measured | 8/8 | 8/8 |
+| Interests dropped after "More practical" | 1 seen by hand (mystery novels) | 0 | 0 |
+| Top idea has a new, same-item best price | 8/12 had any listing | 5/8 | 6/8 |
+| Same-item listings the judge agrees are the item | not measured | 98% (5 cases) | 86% (6 cases) |
+| Irrelevant listings hidden (accessories, other products) | none hidden | 44 | 23 |
+
+## Per case (v2 after fixes)
+
+| Case | Within budget | Categories | Caught by check | Still unsupported | Uncovered after "More practical" | Top idea | Shown / hidden | Best price | Same-item relevant |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Mom $50 (gardening, mysteries, cold) | 5/5 | 3 | 4 | 0 | 0 | Gardening Tool Set | 8 / 0 | yes | 100% |
+| Mom $50 (gardening, audiobooks, bad knees) | 5/5 | 4 | 1 | 0 | 0 | Gardening Kneeler and Seat | 8 / 1 | yes | 100% |
+| Friend $25 | 5/5 | 3 | 4 | 0 | 0 | Tea Sampler Set | 7 / 9 | yes | 100% |
+| Partner $150 | 5/5 | 5 | 0 | 0 | 0 | Film Photography Starter Kit | 8 / 4 | yes | 67% |
+| Coworker $15 | 5/5 | 3 | 3 | 2 | 0 | Coffee Mug | 4 / 2 | no | n/a |
+| Nephew (12) $40 | 5/5 | 4 | 4 | 1 | 0 | Minecraft LEGO Set | 8 / 0 | yes | 50% |
+| Dad $100 | 5/5 | 5 | 5 | 0 | 0 | Grill Tool Set | 7 / 7 | no | n/a |
+| Quiz-style dad $100 | 5/5 | 4 | 1 | 0 | 0 | Portable Grill | 8 / 0 | yes | 100% |
+
+## What the first run found, and what changed
+
+1. **The check deleted things the shopper did say.** For "has bad knees", it removed "her bad knees" three times.
+   The prompt's own example was about knees, which made the model treat every knee mention as invented.
+   Fix: new examples, an explicit "anything the shopper said is supported, including health details", and a
+   server-side guard (`mostlySaid` in `lib/grounding.ts`): a flagged claim whose key words are mostly in the
+   shopper's words is ignored, unless it adds a habit or place word they never used ("daily", "on the go", "at work").
+2. **The check missed small invented habits.** For "I only know he likes coffee", reasons said "his daily coffee
+   on the go" and "his favorite beverage". Fix: the habit/frequency/place rule above, with an example.
+3. **Whole searches were hidden, correctly.** For "portable grill tool set", Google returned 16 kitchen utensil
+   sets; for "minecraft lego set", 16 magnetic block sets. The match check hid them all, so the card showed
+   nothing and didn't say why. Fix: the panel now says the store search returned N listings and none were this
+   item, and "See the hidden listings" shows them, so filtering is never a black box.
+
+## What this says
+
+- Grounding is now measurable, and the trend is right: 15% → 8% of reasons with a claim the shopper never made,
+  as judged by a different model. The rest are mild ("practical for jotting down notes" for someone who likes coffee).
+- The check now leans strict. Some rewrites drop harmless paraphrases ("lives in a small space" for "just moved to
+  a tiny apartment"). For a trust-focused product, a plainer reason is a better failure than an invented one.
+- Interest coverage holds through refinement in every case, so "More practical" no longer drops an interest.
+- Offer matching does its job on generic ideas. It is weakest when Google's results are already off-target
+  (LEGO sets and Apple products are often missing from the free Light engine's results).
+
+## Limits
+
+8 hand-written cases, one run each. The models are non-deterministic, so numbers vary between runs. The judge is also
+an LLM. It is stronger and independent of GiftWise's check, but it is not a human rater.
+
+---
+
+# Recommendation eval v1: November 17, 2026
 
 Run against the live app: `node scripts/eval-recommend.mjs https://giftwise-fawn.vercel.app --offers`
 Model: gpt-4o-mini. Offers: SerpApi `google_shopping_light`, U.S.

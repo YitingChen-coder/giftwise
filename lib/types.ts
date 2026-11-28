@@ -81,6 +81,8 @@ export type OffersResponse = {
   stats: PriceStats | null;
   /** Listings hidden because they didn't fit the idea (accessories, unrelated items). */
   hiddenCount: number;
+  /** The hidden listings themselves, so shoppers can check what was filtered out. */
+  hidden?: { title: string; source: string; priceText: string; link: string }[];
   /** "ai": tiers come from the relevance check; "words": fallback word-overlap rule. */
   labeledBy: "ai" | "words";
   fetchedAt: string;

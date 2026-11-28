@@ -3,6 +3,8 @@
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
 export function rateLimit(key: string, limit: number, windowMs: number): boolean {
+  // For local evals only: never honoured in production builds.
+  if (process.env.NODE_ENV !== "production" && process.env.RATE_LIMIT_OFF === "1") return true;
   const now = Date.now();
   const b = buckets.get(key);
   if (!b || now > b.resetAt) {

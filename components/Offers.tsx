@@ -41,7 +41,7 @@ export function OffersPanel({ state, budget }: { state?: OfferState; budget: num
       </div>
     );
   }
-  const { offers, fetchedAt, overBudgetCount, stats, hiddenCount, labeledBy } = state.data;
+  const { offers, fetchedAt, overBudgetCount, stats, hiddenCount, labeledBy, hidden = [] } = state.data;
   const time = new Date(fetchedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const main = offers.filter((o) => o.tier !== "alternative");
   const related = offers.filter((o) => o.tier === "alternative").slice(0, 3);
@@ -50,10 +50,17 @@ export function OffersPanel({ state, budget }: { state?: OfferState; budget: num
   return (
     <div className="border-t border-line bg-ivory/70 px-4 py-5 sm:px-6" aria-live="polite">
       {offers.length === 0 ? (
-        <p className="text-sm text-muted">
-          We didn&apos;t find store listings for this idea within {money(budget)}
-          {overBudgetCount > 0 ? ` (${overBudgetCount} listings were over budget)` : ""}. Try another idea, or adjust the ideas below.
-        </p>
+        <div className="space-y-1 text-sm text-muted">
+          <p className="font-medium text-charcoal">No store listings matched this idea within {money(budget)}.</p>
+          <p>
+            {hiddenCount > 0
+              ? `The store search returned ${hiddenCount} listing${hiddenCount > 1 ? "s" : ""}, but none ${hiddenCount > 1 ? "were" : "was"} this item, so we didn't show ${hiddenCount > 1 ? "them" : "it"} as a match.`
+              : overBudgetCount > 0
+                ? `${overBudgetCount} listing${overBudgetCount > 1 ? "s were" : " was"} over budget.`
+                : "The store search came back empty."}{" "}
+            Try another idea, or search it by name in “I know what I want”.
+          </p>
+        </div>
       ) : (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -87,6 +94,27 @@ export function OffersPanel({ state, budget }: { state?: OfferState; budget: num
             />
           )}
         </>
+      )}
+      {hidden.length > 0 && (
+        <details className="mt-4 rounded-xl bg-white/70 px-4 py-3 text-sm ring-1 ring-line">
+          <summary className="cursor-pointer select-none font-medium text-forest">
+            See the {hidden.length} hidden listing{hidden.length > 1 ? "s" : ""}
+          </summary>
+          <p className="mt-2 text-xs text-muted">The AI check judged these not to be this item (accessories, parts, or something else).</p>
+          <ul className="mt-2 divide-y divide-line">
+            {hidden.map((h, i) => (
+              <li key={h.link + i} className="flex items-center justify-between gap-3 py-2 text-xs">
+                <span className="min-w-0">
+                  <span className="block truncate text-charcoal" title={h.title}>
+                    {h.title}
+                  </span>
+                  <span className="text-muted">{storeName({ source: h.source } as Offer)}</span>
+                </span>
+                <span className="shrink-0 text-muted">{h.priceText}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       <p className="mt-4 text-[11px] leading-relaxed text-muted">
         Prices from Google Shopping (via SerpApi), checked {time}. “View” opens the Google Shopping listing, where you can go to the store.{" "}
