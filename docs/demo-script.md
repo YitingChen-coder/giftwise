@@ -8,7 +8,7 @@ offers are cached (6 h) and SerpApi quota isn't spent live. A phone is handy to 
 - [ ] Run the demo once end to end (Mom · $50 · gardening/mystery/cold → Compare on 1–2 ideas → Kindle). This warms the
       price cache and confirms OpenAI and SerpApi both answer.
 - [ ] Then open the Gift list and **Clear list**, so the badge starts at 0.
-- [ ] Have `docs/fair/demo-backup.webm` open in another tab (78 s, recorded on the live site on Nov 28). If Wi-Fi fails,
+- [ ] Have `docs/fair/demo-backup.webm` open in another tab (90 s, recorded on the live site on Nov 28, with the photo check and similar products). If Wi-Fi fails,
       play it and narrate the same script.
 - [ ] Print or show `docs/fair/giftwise-qr.png` so visitors can try it on their phones.
 - [ ] Check SerpApi searches left this month (dashboard). Under ~15 → skip the Kindle step live.
