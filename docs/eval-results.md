@@ -1,3 +1,19 @@
+# v3 features eval: similar products and AI photo check (November 28, 2026, night)
+
+Script: `node scripts/eval-v3.mjs http://localhost:3000 --offers=<saved /api/offers response>` (no new SerpApi searches:
+photos come from a saved search for "gardening gloves").
+
+**Similar products** (8 originals from $15 to "any price"): 8/8 answered, 32 suggestions, **0 over the price limit,
+0 repeating the original, 8/8 sets with all four angles** (cheaper, upgrade, other brand, different take).
+Problems found by reading them: two suggestions were wrong. "ChiliPad Sleep System ~$49.99" is really several hundred
+dollars, and "Canon EOS Rebel T7" was offered as a *film* camera upgrade, but it's digital. That's why the cards say
+"Prices are AI estimates until you compare", and picking one runs a real price check before anyone buys.
+
+**AI photo check** (6 real listing photos, each asked twice): with the right idea ("gardening gloves") **6/6 said
+yes**; with an unrelated idea ("heated throw blanket") **6/6 said no**. Every description matched the photo (colors,
+long cuffs, leather palm). Limit: this shows it won't call an unrelated item a match. It doesn't yet test near misses
+(gloves vs. a gardening tool set).
+
 # Follow-up: same-type duplicates (November 28, 2026, evening)
 
 A real run on the live site returned both "Cozy blanket" and "Heated throw blanket" for one person. The prompt said

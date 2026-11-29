@@ -8,6 +8,7 @@ import Inspire, { type QuizResult, type THEMES } from "./Inspire";
 import IdeaCard from "./IdeaCard";
 import { Spinner, isComparable, money, storeName, type OfferState } from "./Offers";
 import { forWhom } from "./categories";
+import type { SimilarItem } from "@/lib/similar";
 
 const RECIPIENTS = [
   { label: "Partner", icon: "💞" },
@@ -69,7 +70,7 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
       const res = await fetch("/api/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(refine ? { prefs: p, previous: ideas, refinement: refine, profile: withProfile } : { prefs: p, profile: withProfile }),
+        body: JSON.stringify(refine ? { prefs: p, previous: ideas.slice(-20), refinement: refine, profile: withProfile } : { prefs: p, profile: withProfile }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong.");
@@ -100,7 +101,7 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
       const res = await fetch("/api/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prefs, previous: ideas, more: true, profile: profile ?? undefined }),
+        body: JSON.stringify({ prefs, previous: ideas.slice(-20), more: true, profile: profile ?? undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -138,6 +139,30 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
     } catch (e) {
       setOffers((o) => ({ ...o, [key]: { status: "error", message: e instanceof Error ? e.message : "Couldn't load prices." } }));
     }
+  }
+
+  /** "Similar" -> pick one: it joins the list right after the idea it came from, and its prices open. */
+  function addSimilar(parent: GiftIdea, item: SimilarItem) {
+    const existing = ideas.find((i) => i.name.toLowerCase() === item.name.toLowerCase());
+    if (existing) {
+      if (open !== existing.searchQuery) compare(existing);
+      return;
+    }
+    const idea: GiftIdea = {
+      name: item.name,
+      why: item.note,
+      estPrice: item.estPrice,
+      searchQuery: item.searchQuery,
+      category: parent.category,
+      covers: parent.covers,
+      evidence: parent.evidence,
+      similarTo: { name: parent.name, angle: item.angle },
+    };
+    setIdeas((cur) => {
+      const at = cur.findIndex((i) => i.name === parent.name);
+      return at < 0 ? [...cur, idea] : [...cur.slice(0, at + 1), idea, ...cur.slice(at + 1)];
+    });
+    compare(idea);
   }
 
   function startOver() {
@@ -432,6 +457,7 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
                     isOpen={open === idea.searchQuery}
                     onCompare={() => compare(idea)}
                     onRetry={() => compare(idea, true)}
+                    onPickSimilar={(item) => addSimilar(idea, item)}
                   />
                 ))}
               </ol>

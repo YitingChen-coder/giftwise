@@ -20,6 +20,8 @@ export type GiftIdea = {
   evidence?: string[];
   /** Claims the grounding check removed from the reason, because the shopper never said them. */
   removedClaims?: string[];
+  /** Set when the idea came from "Similar" on another idea: that idea's name and the angle (cheaper, upgrade…). */
+  similarTo?: { name: string; angle: string };
 };
 
 /** One thing the shopper told us about the recipient, shown as an editable tag. */

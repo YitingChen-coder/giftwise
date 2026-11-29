@@ -1,6 +1,7 @@
 "use client";
 
 import type { Offer, OffersResponse } from "@/lib/types";
+import { usePhotoCheck } from "./PhotoCheck";
 
 export type OfferState =
   | { status: "loading" }
@@ -19,7 +20,21 @@ export function Spinner() {
 export const isComparable = (o: Offer) => o.tier === "same" && o.condition !== "resale";
 export const storeName = (o: Offer) => o.source.split(" - ")[0];
 
-export function OffersPanel({ state, budget, onRetry }: { state?: OfferState; budget: number; onRetry?: () => void }) {
+export function OffersPanel({
+  state,
+  budget,
+  target,
+  onRetry,
+  onSimilar,
+}: {
+  state?: OfferState;
+  budget: number;
+  /** What the shopper is looking for; the AI photo check compares each photo with it. */
+  target: string;
+  onRetry?: () => void;
+  /** Shown as "See similar products" when nothing matched. */
+  onSimilar?: () => void;
+}) {
   if (!state || state.status === "loading") {
     return (
       <div className="border-t border-line bg-ivory/60 px-4 py-5 sm:px-6" aria-live="polite">
@@ -55,16 +70,23 @@ export function OffersPanel({ state, budget, onRetry }: { state?: OfferState; bu
   return (
     <div className="border-t border-line bg-ivory/70 px-4 py-5 sm:px-6" aria-live="polite">
       {offers.length === 0 ? (
-        <div className="space-y-1 text-sm text-muted">
-          <p className="font-medium text-charcoal">No store listings matched this idea within {money(budget)}.</p>
-          <p>
+        <div className="flex flex-col items-center gap-2 rounded-2xl bg-white px-5 py-6 text-center ring-1 ring-line">
+          <span className="text-4xl" aria-hidden>
+            🔎
+          </span>
+          <p className="font-semibold text-charcoal">No store listing matched this within {money(budget)}.</p>
+          <p className="max-w-md text-sm text-muted">
             {hiddenCount > 0
-              ? `The store search returned ${hiddenCount} listing${hiddenCount > 1 ? "s" : ""}, but none ${hiddenCount > 1 ? "were" : "was"} this item, so we didn't show ${hiddenCount > 1 ? "them" : "it"} as a match.`
+              ? `The store search found ${hiddenCount} listing${hiddenCount > 1 ? "s" : ""}, but none ${hiddenCount > 1 ? "were" : "was"} this item (accessories, parts, or something else).`
               : overBudgetCount > 0
-                ? `${overBudgetCount} listing${overBudgetCount > 1 ? "s were" : " was"} over budget.`
-                : "The store search came back empty."}{" "}
-            Try another idea, or search it by name in “I know what I want”.
+                ? `${overBudgetCount} listing${overBudgetCount > 1 ? "s were" : " was"} over your budget.`
+                : "The store search came back empty. Ideas like experiences or subscriptions often aren't sold in regular stores."}
           </p>
+          {onSimilar && (
+            <button type="button" onClick={onSimilar} className="mt-1 rounded-full bg-forest px-4 py-2 text-sm font-semibold text-ivory hover:bg-forest-soft">
+              ✦ See similar products you can buy
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -82,7 +104,7 @@ export function OffersPanel({ state, budget, onRetry }: { state?: OfferState; bu
           )}
 
           {best ? (
-            <BestPrice offer={best} stats={stats} />
+            <BestPrice offer={best} stats={stats} target={target} />
           ) : (
             <p className="mt-3 rounded-xl bg-white px-4 py-3 text-sm text-charcoal ring-1 ring-line">
               We didn&apos;t find a new listing of this exact item, so there&apos;s no best price to recommend. The listings below are
@@ -90,14 +112,8 @@ export function OffersPanel({ state, budget, onRetry }: { state?: OfferState; bu
             </p>
           )}
 
-          {main.length > 0 && <OfferTable offers={main} bestLink={best?.link} caption="Same item, different stores" />}
-          {related.length > 0 && (
-            <OfferTable
-              offers={related}
-              caption="Worth a look instead"
-              note="Different products that could work as this gift. Kept out of the price comparison."
-            />
-          )}
+          {main.length > 0 && <OfferTable offers={main} bestLink={best?.link} caption="Same item, different stores" target={target} />}
+          {related.length > 0 && <AltCards offers={related} target={target} />}
         </>
       )}
       {hidden.length > 0 && (
@@ -121,7 +137,9 @@ export function OffersPanel({ state, budget, onRetry }: { state?: OfferState; bu
           </ul>
         </details>
       )}
-      <p className="mt-4 text-[11px] leading-relaxed text-muted">
+      <details className="mt-4 text-[11px] leading-relaxed text-muted">
+        <summary className="cursor-pointer select-none font-medium text-forest">How we compare prices · checked {time}</summary>
+        <p className="mt-1.5">
         Prices from Google Shopping (via SerpApi), checked {time}. “View” opens the Google Shopping listing, where you can go to the store.{" "}
         {labeledBy === "ai" ? (
           <>
@@ -135,12 +153,14 @@ export function OffersPanel({ state, budget, onRetry }: { state?: OfferState; bu
         open-box item. Each store appears once. Shipping and tax may not be included. The price check compares today&apos;s stores only.{" "}
         <strong>It isn&apos;t price history</strong>, and we won&apos;t guess history.
       </p>
+      </details>
     </div>
   );
 }
 
 /** The answer first: where to buy, and whether that price is good compared with the other stores found today. */
-function BestPrice({ offer: o, stats }: { offer: Offer; stats: OffersResponse["stats"] }) {
+function BestPrice({ offer: o, stats, target }: { offer: Offer; stats: OffersResponse["stats"]; target: string }) {
+  const photo = usePhotoCheck({ image: o.thumbnail, title: o.title, idea: target });
   let verdict: { tone: "good" | "ok" | "info"; text: string };
   if (!stats || stats.count < 3) {
     verdict = {
@@ -160,7 +180,7 @@ function BestPrice({ offer: o, stats }: { offer: Offer; stats: OffersResponse["s
   return (
     <div className="mt-3 overflow-hidden rounded-2xl bg-white shadow-sm ring-2 ring-gold">
       <div className="flex flex-wrap items-center gap-3 p-4">
-        <Thumb src={o.thumbnail} size="h-16 w-16" />
+        <Thumb src={o.thumbnail} size="h-20 w-20" />
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-burgundy">Best price</p>
           <p className="text-base font-semibold leading-tight text-charcoal">
@@ -170,6 +190,7 @@ function BestPrice({ offer: o, stats }: { offer: Offer; stats: OffersResponse["s
             {o.title}
           </p>
           {o.delivery && <p className="text-xs text-forest">{o.delivery}</p>}
+          {photo.button && <div className="mt-1.5">{photo.button}</div>}
         </div>
         <a
           href={o.link}
@@ -188,6 +209,7 @@ function BestPrice({ offer: o, stats }: { offer: Offer; stats: OffersResponse["s
         <span aria-hidden>{verdict.tone === "good" ? "✓" : verdict.tone === "ok" ? "≈" : "i"}</span>
         <span>{verdict.text}</span>
       </p>
+      {photo.panel && <div className="border-t border-line p-3">{photo.panel}</div>}
     </div>
   );
 }
@@ -200,7 +222,7 @@ const TIER = {
 
 const COLS = "sm:grid sm:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_6.5rem_5rem_4.5rem] sm:items-center sm:gap-3";
 
-function OfferTable({ offers, caption, note, bestLink }: { offers: Offer[]; caption: string; note?: string; bestLink?: string }) {
+function OfferTable({ offers, caption, note, bestLink, target }: { offers: Offer[]; caption: string; note?: string; bestLink?: string; target: string }) {
   return (
     <div className="mt-5">
       <p className="text-sm font-semibold text-charcoal">{caption}</p>
@@ -214,19 +236,21 @@ function OfferTable({ offers, caption, note, bestLink }: { offers: Offer[]; capt
           <span role="columnheader" className="sr-only">Link</span>
         </div>
         {offers.map((o, i) => (
-          <OfferRow key={o.link + i} offer={o} isBest={o.link === bestLink} />
+          <OfferRow key={o.link + i} offer={o} isBest={o.link === bestLink} target={target} />
         ))}
       </div>
     </div>
   );
 }
 
-function OfferRow({ offer: o, isBest }: { offer: Offer; isBest: boolean }) {
+function OfferRow({ offer: o, isBest, target }: { offer: Offer; isBest: boolean; target: string }) {
   const store = storeName(o);
+  const photo = usePhotoCheck({ image: o.thumbnail, title: o.title, idea: target });
   return (
+    <div className="border-b border-line last:border-b-0">
     <div
       role="row"
-      className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-line px-3 py-3 last:border-b-0 ${COLS} ${isBest ? "bg-gold/10" : ""}`}
+      className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 px-3 py-3 ${COLS} ${isBest ? "bg-gold/10" : ""}`}
     >
       <div role="cell" className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 sm:col-start-auto sm:row-start-auto">
         <Thumb src={o.thumbnail} size="h-9 w-9" />
@@ -250,6 +274,7 @@ function OfferRow({ offer: o, isBest }: { offer: Offer; isBest: boolean }) {
               {o.reviews ? ` (${o.reviews.toLocaleString()})` : ""}
             </span>
           ) : null}
+          {photo.button}
         </p>
       </div>
       <p role="cell" className="row-start-3 text-xs text-forest sm:row-start-auto">
@@ -269,6 +294,8 @@ function OfferRow({ offer: o, isBest }: { offer: Offer; isBest: boolean }) {
         </a>
       </div>
     </div>
+    {photo.panel && <div className="px-3 pb-3">{photo.panel}</div>}
+    </div>
   );
 }
 
@@ -277,6 +304,61 @@ function Thumb({ src, size }: { src?: string; size: string }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt="" className={`${size} shrink-0 rounded-lg bg-white object-contain ring-1 ring-line`} loading="lazy" />
   ) : (
-    <div className={`${size} shrink-0 rounded-lg bg-ivory ring-1 ring-line`} />
+    <div className={`${size} grid shrink-0 place-items-center rounded-lg bg-ivory text-lg ring-1 ring-line`} aria-hidden>
+      🛍️
+    </div>
+  );
+}
+
+/** "Worth a look instead": different products from the same search, as photo cards, kept out of the price comparison. */
+function AltCards({ offers, target }: { offers: Offer[]; target: string }) {
+  return (
+    <div className="mt-5">
+      <p className="text-sm font-semibold text-charcoal">Worth a look instead</p>
+      <p className="text-xs text-muted">Different products that could work as this gift. Kept out of the price comparison.</p>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+        {offers.map((o, i) => (
+          <AltCard key={o.link + i} offer={o} target={target} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function AltCard({ offer: o, target }: { offer: Offer; target: string }) {
+  const photo = usePhotoCheck({ image: o.thumbnail, title: o.title, idea: target });
+  return (
+    <li className="flex flex-col overflow-hidden rounded-xl bg-white ring-1 ring-line sm:[&:has([aria-live])]:col-span-3">
+      <div className="flex gap-3 p-3 sm:flex-col">
+        {o.thumbnail ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={o.thumbnail} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-lg bg-white object-contain sm:h-28 sm:w-full" />
+        ) : (
+          <Thumb size="h-20 w-20 sm:h-28 sm:w-full" />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="flex items-baseline justify-between gap-2">
+            <span className="truncate text-xs font-semibold text-charcoal">{storeName(o)}</span>
+            <span className="text-sm font-semibold text-forest">{o.priceText}</span>
+          </p>
+          <p className="mt-0.5 line-clamp-2 text-xs text-muted" title={o.title}>
+            {o.title}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {o.condition === "resale" && <span className="rounded-full bg-burgundy/10 px-2 py-0.5 text-[10px] font-semibold text-burgundy">Resale / used</span>}
+            {photo.button}
+            <a
+              href={o.link}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="ml-auto rounded-full px-2.5 py-1 text-[11px] font-semibold text-burgundy ring-1 ring-burgundy/30 hover:bg-burgundy/5"
+            >
+              View ↗<span className="sr-only"> {storeName(o)} on Google Shopping (opens in new tab)</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      {photo.panel && <div className="px-3 pb-3">{photo.panel}</div>}
+    </li>
   );
 }

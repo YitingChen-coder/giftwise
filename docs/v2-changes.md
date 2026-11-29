@@ -36,6 +36,20 @@ Looking at the finished v2 as a whole, it still read as one long, narrow form th
 | **Idea cards with a face.** Each category has its own color and emoji; once prices load, the product photo replaces the emoji. Save, compare, and card note sit on every card. | Cards were text-only and looked alike, which hid the variety the AI now produces. | #8 |
 | **After the first search, the form folds into a summary** ("Your mom · up to $50 · Christmas · Edit details"). | Less scrolling between changing details and reading ideas. | #8 |
 
+## 2c. Similar products, AI photo check, friendlier price results (Nov 28, night)
+Feedback after the redesign: (1) not enough "similar product" suggestions; (2) the UI still felt plain; (3) searches
+sometimes came back empty with no pictures, and an AI button to analyze a product photo would help.
+
+| Change | Answers | Issue |
+| --- | --- | --- |
+| **✦ Similar** on every idea and after every "I know what I want" search: 4 AI suggestions, one per angle (cheaper, upgrade, other brand, different take). "Add & compare" puts it in the list next to the original and opens real prices. | (1) | #15 |
+| **Empty results lead somewhere.** Instead of a paragraph, the empty state explains why (accessories only, over budget, or not sold in stores) and offers "See similar products you can buy". In "I know what I want", similar products load automatically and the heading becomes "No exact match. Try one of these". | (3) | #15 |
+| **🔍 AI photo check** on every listing with a photo: what the photo shows, whether it matches what you're looking for, 2–3 things to confirm before buying, and a gift tip. | (3) | #16 |
+| **More pictures, less text.** "Worth a look instead" became photo cards; missing photos show a 🛍️ placeholder instead of an empty box; the best-price photo is bigger; the long pricing note folds into "How we compare prices"; the button now says "Compare prices & photos". Similar products swipe sideways on phones. | (2), (3) | #15 |
+
+Why photos still appear only after "Compare prices": photos come from the store search, and the free SerpApi plan
+allows about 100 searches a month. Searching all 5 ideas up front would use it up in about 20 visits.
+
 ## 3. Evidence it works (`docs/eval-results.md`)
 - Reasons with a claim the shopper never made, judged by an independent gpt-4o: **15% → 8%** after the fixes the eval prompted. 22 invented details were caught and rewritten before shoppers saw them.
 - 40/40 reasons show a verbatim quote. 8/8 idea sets cover at least 3 categories. 0 interests dropped after "More practical".

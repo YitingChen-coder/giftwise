@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { OffersPanel, Spinner, isComparable, storeName, type OfferState } from "./Offers";
 import SaveButton from "./SaveButton";
+import SimilarStrip from "./SimilarStrip";
 
 const EXAMPLES = ["Kindle Paperwhite", "Stanley Quencher 40 oz", "LEGO Botanical Bouquet", "Apple AirPods Pro 2"];
 const BUDGETS: { label: string; max: number }[] = [
@@ -16,17 +17,18 @@ const BUDGETS: { label: string; max: number }[] = [
 export default function KnowPath() {
   const [product, setProduct] = useState("");
   const [max, setMax] = useState(2000);
-  const [searched, setSearched] = useState<{ q: string; max: number } | null>(null);
+  const [searched, setSearched] = useState<{ q: string; max: number; query: string } | null>(null);
   const [state, setState] = useState<OfferState | undefined>();
 
-  async function search(q: string, budget = max) {
-    const query = q.trim();
-    if (query.length < 2) return;
-    setProduct(query);
-    setSearched({ q: query, max: budget });
+  /** label = what the shopper sees and what listings are matched against; query = what we send to the store search. */
+  async function search(label: string, budget = max, query = label) {
+    const name = label.trim();
+    if (name.length < 2) return;
+    setProduct(name);
+    setSearched({ q: name, max: budget, query: query.trim() });
     setState({ status: "loading" });
     try {
-      const res = await fetch(`/api/offers?${new URLSearchParams({ q: query, max: String(budget), idea: query })}`);
+      const res = await fetch(`/api/offers?${new URLSearchParams({ q: query.trim(), max: String(budget), idea: name })}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Couldn't load prices.");
       setState({ status: "done", data });
@@ -116,7 +118,7 @@ export default function KnowPath() {
           <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-5 sm:px-6">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-burgundy">Where to buy</p>
-              <h2 id="know-results" className="mt-1 font-display text-2xl text-forest">
+              <h2 id="know-results" className="mt-1 scroll-mt-40 font-display text-2xl text-forest">
                 {searched.q}
                 {searched.max < 2000 && <span className="text-burgundy"> · up to ${searched.max}</span>}
               </h2>
@@ -130,9 +132,27 @@ export default function KnowPath() {
             )}
           </div>
           <div className="mt-4">
-            <OffersPanel state={state} budget={searched.max} onRetry={() => search(searched.q, searched.max)} />
+            <OffersPanel state={state} budget={searched.max} target={searched.q} onRetry={() => search(searched.q, searched.max, searched.query)} />
           </div>
         </section>
+      )}
+
+      {searched && state?.status === "done" && (
+        <SimilarStrip
+          key={`${searched.q}|${searched.max}`}
+          name={searched.q}
+          maxPrice={searched.max}
+          title={state.data.offers.length ? "Similar products" : "No exact match. Try one of these"}
+          subtitle={
+            state.data.offers.length
+              ? `Cheaper, better, or different takes on “${searched.q}”. Tap one to compare its prices.`
+              : `AI suggestions close to “${searched.q}” that stores are more likely to sell.`
+          }
+          onPick={(it) => {
+            search(it.name, searched.max, it.searchQuery);
+            document.getElementById("know-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
       )}
     </div>
   );

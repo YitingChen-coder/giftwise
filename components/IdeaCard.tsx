@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import type { GiftIdea, Preferences } from "@/lib/types";
+import type { SimilarItem } from "@/lib/similar";
+import SimilarStrip from "./SimilarStrip";
 import { useGiftList } from "@/lib/giftList";
 import { styleFor } from "./categories";
 import GiftNote from "./GiftNote";
@@ -16,6 +19,7 @@ export default function IdeaCard({
   isOpen,
   onCompare,
   onRetry,
+  onPickSimilar,
 }: {
   idea: GiftIdea;
   index: number;
@@ -25,7 +29,9 @@ export default function IdeaCard({
   isOpen: boolean;
   onCompare: () => void;
   onRetry: () => void;
+  onPickSimilar: (item: SimilarItem) => void;
 }) {
+  const [similar, setSimilar] = useState(false);
   const list = useGiftList();
   const s = styleFor(idea.category);
   const best = offers?.status === "done" ? offers.data.offers.find(isComparable) : undefined;
@@ -61,7 +67,14 @@ export default function IdeaCard({
             </span>
           </div>
           <div className="min-w-0 flex-1">
-            <p className={`text-[11px] font-bold uppercase tracking-[0.12em] ${s.text}`}>{s.label}</p>
+            <p className={`text-[11px] font-bold uppercase tracking-[0.12em] ${s.text}`}>
+              {s.label}
+              {idea.similarTo && (
+                <span className="ml-2 normal-case tracking-normal text-muted">
+                  · {idea.similarTo.angle} alternative to {idea.similarTo.name}
+                </span>
+              )}
+            </p>
             <h3 className="mt-0.5 font-display text-xl leading-snug text-charcoal sm:text-[1.35rem]">{idea.name}</h3>
           </div>
           <SaveButton item={base} budget={prefs.budget} />
@@ -80,7 +93,7 @@ export default function IdeaCard({
                 isOpen ? "bg-white text-forest ring-1 ring-forest" : "bg-forest text-ivory shadow-sm hover:bg-forest-soft"
               }`}
             >
-              {isOpen ? "Hide prices" : "Compare prices"}
+              {isOpen ? "Hide prices" : "Compare prices & photos"}
               <span aria-hidden className={`transition-transform ${isOpen ? "rotate-180" : ""}`}>
                 ⌄
               </span>
@@ -95,6 +108,16 @@ export default function IdeaCard({
                 ~{money(idea.estPrice)} estimate
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => setSimilar((v) => !v)}
+              aria-expanded={similar}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition ${
+                similar ? "bg-forest/10 text-forest" : "text-forest hover:bg-forest/5"
+              }`}
+            >
+              <span aria-hidden>✦</span> Similar
+            </button>
             <GiftNote
               recipient={prefs.recipient}
               gift={idea.name}
@@ -105,7 +128,32 @@ export default function IdeaCard({
           </div>
         </div>
       </div>
-      {isOpen && <OffersPanel state={offers} budget={prefs.budget} onRetry={onRetry} />}
+      {similar && (
+        <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+          <SimilarStrip
+            name={idea.name}
+            maxPrice={prefs.budget}
+            onClose={() => setSimilar(false)}
+            pickLabel="Add & compare"
+            onPick={(item) => {
+              onPickSimilar(item);
+              setSimilar(false);
+            }}
+          />
+        </div>
+      )}
+      {isOpen && (
+        <OffersPanel
+          state={offers}
+          budget={prefs.budget}
+          target={idea.name}
+          onRetry={onRetry}
+          onSimilar={() => {
+            setSimilar(true);
+            onCompare();
+          }}
+        />
+      )}
     </li>
   );
 }
