@@ -477,8 +477,8 @@ export default function GiftFinder({
             ]}
           />
           <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
-            <aside className="lg:self-stretch">
-              <div className="space-y-4 lg:sticky lg:top-32">
+            <aside className="order-2 lg:order-1 lg:self-stretch">
+              <div id="what-we-heard" className="scroll-mt-44 space-y-4 lg:sticky lg:top-32">
               <div className="rounded-3xl bg-forest p-5 text-ivory shadow-lg">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold">Shopping for</p>
                 <p className="mt-1 font-display text-2xl leading-tight">
@@ -524,7 +524,31 @@ export default function GiftFinder({
               </div>
             </aside>
 
-            <section aria-labelledby="results" className="min-w-0 space-y-5">
+            <section aria-labelledby="results" className="order-1 min-w-0 space-y-5 lg:order-2">
+              {/* Phones: results first, with a one-line summary; the full card and tags come after the ideas. */}
+              {!editing && (
+                <div className="flex items-center gap-3 rounded-2xl bg-forest px-4 py-3 text-ivory lg:hidden">
+                  <p className="min-w-0 flex-1 text-sm">
+                    <span className="block truncate font-semibold">{forWhom(prefs.recipient).replace(/^your /, "Your ")}</span>
+                    <span className="text-ivory/75">
+                      Up to {money(prefs.budget)} · {prefs.occasion}
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(true);
+                      requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+                    }}
+                    className="shrink-0 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-medium hover:bg-white/25"
+                  >
+                    Edit
+                  </button>
+                  <a href="#what-we-heard" className="shrink-0 rounded-full px-2 py-1.5 text-sm text-gold">
+                    Tags ↓
+                  </a>
+                </div>
+              )}
               {editing && form}
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>

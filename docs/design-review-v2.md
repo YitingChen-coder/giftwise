@@ -56,3 +56,20 @@ errors, and an axe-core WCAG 2 A/AA scan.
 | Gift list panel: Tab could leave the open panel; closing left focus on the page body | Focus stays inside while open; Escape closes and returns focus to the Gift list button |
 
 Result: 0 overflow, 0 axe violations, keyboard checks pass. Production build loaded 12 times with no console errors.
+
+## Shop layout pass (Nov 29, after the retest)
+Testers asked for something closer to Amazon-style shops, real-looking pictures, a Back button, and more to browse
+(`docs/v2-changes.md` §2d). Screenshots: `docs/screenshots/shop/`.
+
+| Looked at | Found | Change |
+| --- | --- | --- |
+| Header | Two mode tabs only; no way to search from elsewhere | Header search for prices on every page, plus a green category bar (Gift finder, Compare prices, For Mom/Dad/Partner, Under $25, Stocking stuffers, Experiences) that scrolls sideways on phones with a fade at the edge |
+| Where am I? | No Back; the browser Back left the site | "← Back" and a breadcrumb on both results pages; views live in the URL (`?v=`), so Back/Forward work and keep your ideas ("Pick up where you left off") |
+| Idea pictures | Category emoji, so a recipe book and a plant kit had the same 🎨 | One emoji per product, picked by the AI and checked on the server; the tile is a button that opens real store photos; once prices load the store photo replaces it |
+| Phone results | The first idea started about two screens down, below the profile card and tags | Phones show a one-line "Your mom · Up to $50 · Edit · Tags ↓" bar, then the ideas; the full card and tags follow. Laptop layout unchanged |
+| Long result lists | No way to narrow 5–10 ideas | Filter chips by kind (with counts) and Sort by price |
+| 1280 px | The Christmas countdown was clipped at the end of the bar | Moved into the hero label; the bar shows it only at 1536 px and wider |
+
+Re-check: 14 states (added "sorted") × 390/1440 px, axe-core: **0 violations**; keyboard trap test passes; Back,
+Forward, breadcrumb, header search and shortcut flows pass in a scripted browser; production build loaded 12 times
+with 0 console errors.
