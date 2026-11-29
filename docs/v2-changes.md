@@ -50,6 +50,28 @@ sometimes came back empty with no pictures, and an AI button to analyze a produc
 Why photos still appear only after "Compare prices": photos come from the store search, and the free SerpApi plan
 allows about 100 searches a month. Searching all 5 ideas up front would use it up in about 20 visits.
 
+## 2d. Shop-style navigation, real-looking pictures, more to browse (Nov 29, friend's retest)
+A friend tried the live site and said: (1) the two ways in are good but the layout is rough; borrow from Amazon and
+other shops; (2) the first card's picture didn't look real, as if picked at random (a 🎨 palette on both a recipe
+book and a plant kit, because the picture came from the category, not the product); (3) not user-friendly: no Back,
+no way to tell where you are; (4) more inspiration and features. They also typed "46" as the recipient, and the
+results said "Your 46".
+
+| Change | Answers |
+| --- | --- |
+| **Shop layout.** A search bar in the header ("Search any gift to compare prices") goes straight to prices from anywhere. A green category bar underneath: Gift finder, Compare prices, then shortcuts (For Mom, For Dad, For Partner, Under $25, Stocking stuffers, Experiences) that fill in the form. A Christmas countdown sits on the right. | (1), (4) |
+| **A picture per product.** The AI now picks one emoji for each idea (📚 recipe book, 🌱 herb kit, ☕ tea mug); the server keeps it only if it is a single emoji. Tapping it opens the real store photos and prices, and once prices load the store's photo replaces it. Similar products get one too. | (2) |
+| **Back and breadcrumbs.** Every results page starts with "← Back" and a trail (Home › Gift finder › Ideas for your mom). The view is in the URL (`?v=ideas`, `?v=price`), so the browser's Back and Forward buttons work, and going back keeps your ideas: "Pick up where you left off: 5 ideas for your mom →". | (3) |
+| **Filter and sort ideas.** A bar above the ideas: All / Practical / Personal / For their hobby / A treat (with counts), and Sort: best match, price low to high, high to low (real price once compared, else the estimate). | (1), (4) |
+| **More to browse.** 8 gift guides on the home page (added The home cook, Tea & coffee lover, Just moved, Game night), each with a one-line description. "Compare prices" opens with a "Popular gifts to price-check" grid (8 products) and a "Not sure what to get?" link back to the gift finder. | (4) |
+| **Recipient must be words.** "46" now gets "Who is it for? Use words, like 'my sister' or 'a friend who's 46'", checked in the form and again on the server. | bug |
+
+Why still not real photos up front: the same SerpApi limit as in 2c. The product emoji is honest about being an
+illustration, and the real photo is one tap away on the picture itself.
+
+Screenshots: `docs/screenshots/shop/`. Checked: 14 states × 390/1440 px with axe (0 violations), keyboard trap in the
+gift list, Back/Forward/breadcrumb/header-search flows, and 12 production loads with 0 console errors.
+
 ## 3. Evidence it works (`docs/eval-results.md`)
 - Reasons with a claim the shopper never made, judged by an independent gpt-4o: **15% → 8%** after the fixes the eval prompted. 22 invented details were caught and rewritten before shoppers saw them.
 - 40/40 reasons show a verbatim quote. 8/8 idea sets cover at least 3 categories. 0 interests dropped after "More practical".

@@ -1,13 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { GiftIdea, Preferences, Profile, RecommendResponse } from "@/lib/types";
 import { useGiftList } from "@/lib/giftList";
 import ProfileCard from "./ProfileCard";
 import Inspire, { type QuizResult, type THEMES } from "./Inspire";
 import IdeaCard from "./IdeaCard";
 import { Spinner, isComparable, money, storeName, type OfferState } from "./Offers";
-import { forWhom } from "./categories";
+import { forWhom, styleFor } from "./categories";
+import Crumbs from "./Crumbs";
+import type { View } from "./AppShell";
 import type { SimilarItem } from "@/lib/similar";
 
 const RECIPIENTS = [
@@ -37,7 +39,26 @@ const chip = (active: boolean) =>
     active ? "border-forest bg-forest text-ivory shadow-sm" : "border-line bg-white text-charcoal hover:-translate-y-px hover:border-forest/50 hover:shadow-sm"
   }`;
 
-export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
+/** A shortcut from the top bar ("For Mom", "Under $25"…) that fills in part of the form. `n` makes each click new. */
+export type Preset = { recipient?: string; budget?: number; interests?: string; n: number };
+type Sort = "match" | "low" | "high";
+
+/** A recipient has to be words ("my sister", "a friend who's 46"), not just a number. */
+const looksLikePerson = (r: string) => /\p{L}{2,}/u.test(r);
+
+export default function GiftFinder({
+  view,
+  preset,
+  onKnow,
+  onResults,
+  onHome,
+}: {
+  view: View;
+  preset: Preset | null;
+  onKnow: () => void;
+  onResults: () => void;
+  onHome: () => void;
+}) {
   const list = useGiftList();
   const formRef = useRef<HTMLFormElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -59,6 +80,26 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
   const [profileDirty, setProfileDirty] = useState(false);
   const [check, setCheck] = useState<Pick<RecommendResponse, "grounding" | "coverage"> | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState<Sort>("match");
+  const recipientRef = useRef<HTMLInputElement>(null);
+  const showResults = !!prefs && view === "results";
+
+  // Top-bar shortcuts: fill what they set, then point at the first thing still missing.
+  useEffect(() => {
+    if (!preset) return;
+    if (preset.recipient) setRecipient(preset.recipient);
+    if (preset.budget) setBudget(String(preset.budget));
+    if (preset.interests) setInterests(preset.interests);
+    setError("");
+    setEditing(false);
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const needsWho = !(preset.recipient || recipient);
+      (needsWho ? recipientRef.current : textRef.current)?.focus({ preventScroll: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset]);
   const resultsRef = useRef<HTMLDivElement>(null);
   const toResults = () => requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
 
@@ -85,6 +126,11 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
       setMoreState("idle");
       setRefinement("");
       setLastRefine(refine ?? (withProfile ? "Updated tags" : ""));
+      if (!refine && !withProfile) {
+        setFilter("all");
+        setSort("match");
+      }
+      onResults();
       toResults();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -118,6 +164,7 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
     e.preventDefault();
     const b = Number(budget);
     if (!recipient.trim()) return setError("Who is the gift for?");
+    if (!looksLikePerson(recipient)) return setError("Who is it for? Use words, like “my sister” or “a friend who's 46”.");
     if (!Number.isFinite(b) || b < 5 || b > 2000) return setError("Please enter a budget between $5 and $2,000.");
     if (interests.trim().length < 3) return setError("Tell us a little about them: hobbies, what they like, anything.");
     requestIdeas({ recipient: recipient.trim(), budget: b, interests: interests.trim(), occasion });
@@ -157,6 +204,7 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
       covers: parent.covers,
       evidence: parent.evidence,
       similarTo: { name: parent.name, angle: item.angle },
+      icon: item.icon,
     };
     setIdeas((cur) => {
       const at = cur.findIndex((i) => i.name === parent.name);
@@ -178,7 +226,7 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
     setCheck(null);
     setRecipient("");
     setInterests("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    onHome();
   }
 
   function applyTheme(t: (typeof THEMES)[number]) {
@@ -197,7 +245,23 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
     requestIdeas({ recipient: r.recipient, budget: r.budget, interests: r.interests, occasion });
   }
 
-  const firstLoad = loading && !prefs;
+  const firstLoad = loading && !showResults;
+
+  const priceOf = (i: GiftIdea) => {
+    const o = offers[i.searchQuery];
+    return (o?.status === "done" ? o.data.offers.find(isComparable)?.price : undefined) ?? i.estPrice;
+  };
+  const cats = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const i of ideas) if (i.category) m.set(i.category, (m.get(i.category) ?? 0) + 1);
+    return [...m.entries()];
+  }, [ideas]);
+  const activeFilter = cats.some(([c]) => c === filter) ? filter : "all";
+  const shown = useMemo(() => {
+    const f = activeFilter === "all" ? ideas : ideas.filter((i) => i.category === activeFilter);
+    return sort === "match" ? f : [...f].sort((a, b) => (sort === "low" ? priceOf(a) - priceOf(b) : priceOf(b) - priceOf(a)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ideas, activeFilter, sort, offers]);
 
   const form = (
     <form
@@ -207,7 +271,7 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
       onClickCapture={(e) => {
         if (error && (e.target as HTMLElement).closest("button[type=button]")) setError("");
       }}
-      className="scroll-mt-28 overflow-hidden rounded-3xl bg-paper shadow-[0_20px_60px_-24px_rgba(22,61,50,0.35)] ring-1 ring-line"
+      className="scroll-mt-44 overflow-hidden rounded-3xl bg-paper shadow-[0_20px_60px_-24px_rgba(22,61,50,0.35)] ring-1 ring-line"
     >
       <div className="flex items-center justify-between gap-3 bg-forest px-5 py-4 text-ivory sm:px-7">
         <p className="font-display text-xl">{editing ? "Change the details" : "Tell us about them"}</p>
@@ -233,10 +297,11 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
           <label className="mt-2.5 block">
             <span className="sr-only">Someone else</span>
             <input
+              ref={recipientRef}
               value={RECIPIENTS.some((r) => r.label === recipient) ? "" : recipient}
               onChange={(e) => setRecipient(e.target.value)}
               maxLength={80}
-              placeholder="Someone else? e.g. my 12-year-old nephew"
+              placeholder="Someone else? e.g. my sister, or my 12-year-old nephew"
               className="w-full rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-charcoal placeholder:text-muted/60 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15"
             />
           </label>
@@ -339,7 +404,27 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
 
   return (
     <div className="space-y-10">
-      {!prefs && (
+      {!showResults && prefs && !loading && (
+        <button
+          type="button"
+          onClick={onResults}
+          className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left text-sm ring-1 ring-gold/60 transition hover:shadow-md"
+        >
+          <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold/25">
+            {ideas[0]?.icon ?? "🎁"}
+          </span>
+          <span className="flex-1">
+            <span className="block font-semibold text-forest">
+              Pick up where you left off: {ideas.length} ideas for {forWhom(prefs.recipient)}
+            </span>
+            <span className="text-xs text-muted">Your ideas and prices are still here.</span>
+          </span>
+          <span aria-hidden className="text-forest">
+            →
+          </span>
+        </button>
+      )}
+      {!showResults && (
         <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
           <div className="space-y-10">
             <section aria-labelledby="intro">
@@ -375,13 +460,22 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
         </div>
       )}
 
-      <div ref={resultsRef} className="scroll-mt-28">
+      <div ref={resultsRef} className="scroll-mt-44">
         {firstLoad && <SkeletonList />}
 
-        {prefs && (
+        {showResults && prefs && (
+          <div className="space-y-5">
+          <Crumbs
+            onBack={() => window.history.back()}
+            trail={[
+              { label: "Home", onClick: onHome },
+              { label: "Gift finder", onClick: onHome },
+              { label: `Ideas for ${forWhom(prefs.recipient)}` },
+            ]}
+          />
           <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
             <aside className="lg:self-stretch">
-              <div className="space-y-4 lg:sticky lg:top-24">
+              <div className="space-y-4 lg:sticky lg:top-32">
               <div className="rounded-3xl bg-forest p-5 text-ivory shadow-lg">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold">Shopping for</p>
                 <p className="mt-1 font-display text-2xl leading-tight">
@@ -445,10 +539,47 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
                 )}
               </div>
 
+              {(cats.length > 1 || ideas.length > 1) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/80 p-2 ring-1 ring-line">
+                  <div role="group" aria-label="Filter by kind of gift" className="flex flex-wrap gap-1">
+                    {[["all", ideas.length] as [string, number], ...cats].map(([c, n]) => {
+                      const st = styleFor(c);
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          aria-pressed={activeFilter === c}
+                          onClick={() => setFilter(c)}
+                          className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                            activeFilter === c ? "bg-forest text-ivory" : "text-charcoal hover:bg-forest/5"
+                          }`}
+                        >
+                          {c !== "all" && <span aria-hidden>{st.emoji}</span>}
+                          {c === "all" ? "All" : st.label}
+                          <span className={activeFilter === c ? "text-ivory/80" : "text-muted"}>{n}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <label className="flex items-center gap-2 pr-1 text-xs text-muted">
+                    Sort
+                    <select
+                      value={sort}
+                      onChange={(e) => setSort(e.target.value as Sort)}
+                      className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-charcoal focus:border-forest focus:outline-none"
+                    >
+                      <option value="match">Best match</option>
+                      <option value="low">Price: low to high</option>
+                      <option value="high">Price: high to low</option>
+                    </select>
+                  </label>
+                </div>
+              )}
+
               <ol className={`space-y-4 transition-opacity ${loading ? "opacity-50" : ""}`}>
-                {ideas.map((idea, i) => (
+                {shown.map((idea, i) => (
                   <IdeaCard
-                    key={idea.searchQuery + i}
+                    key={idea.searchQuery + idea.name}
                     idea={idea}
                     index={i}
                     prefs={prefs}
@@ -491,10 +622,11 @@ export default function GiftFinder({ onKnow }: { onKnow: () => void }) {
                 </div>
               )}
 
-              <div id="refine-box" className="scroll-mt-28">
+              <div id="refine-box" className="scroll-mt-40">
                 <RefineBox id="refine" value={refinement} onChange={setRefinement} loading={loading} error={error} onSubmit={() => requestIdeas(prefs, refinement.trim(), profile ?? undefined)} />
               </div>
             </section>
+          </div>
           </div>
         )}
       </div>

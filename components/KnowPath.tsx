@@ -1,11 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Crumbs from "./Crumbs";
+import type { View } from "./AppShell";
 import { OffersPanel, Spinner, isComparable, storeName, type OfferState } from "./Offers";
 import SaveButton from "./SaveButton";
 import SimilarStrip from "./SimilarStrip";
 
-const EXAMPLES = ["Kindle Paperwhite", "Stanley Quencher 40 oz", "LEGO Botanical Bouquet", "Apple AirPods Pro 2"];
+/** Popular gifts to price-check: a browsable start, like a shop's "trending" row. */
+const POPULAR = [
+  { icon: "📚", name: "Kindle Paperwhite" },
+  { icon: "🥤", name: "Stanley Quencher 40 oz" },
+  { icon: "💐", name: "LEGO Botanical Bouquet" },
+  { icon: "🎧", name: "Apple AirPods Pro 2" },
+  { icon: "🕯️", name: "Yankee Candle large jar" },
+  { icon: "🧣", name: "Cashmere scarf" },
+  { icon: "☕", name: "Ember Mug 2" },
+  { icon: "🎲", name: "Catan board game" },
+];
 const BUDGETS: { label: string; max: number }[] = [
   { label: "Any price", max: 2000 },
   { label: "up to $50", max: 50 },
@@ -14,7 +26,19 @@ const BUDGETS: { label: string; max: number }[] = [
 ];
 
 /** "I know what I want": skip the questions and go straight to the price comparison. */
-export default function KnowPath() {
+export default function KnowPath({
+  view,
+  request,
+  onResults,
+  onHome,
+  onFind,
+}: {
+  view: View;
+  request: { q: string; n: number } | null;
+  onResults: () => void;
+  onHome: () => void;
+  onFind: () => void;
+}) {
   const [product, setProduct] = useState("");
   const [max, setMax] = useState(2000);
   const [searched, setSearched] = useState<{ q: string; max: number; query: string } | null>(null);
@@ -27,6 +51,8 @@ export default function KnowPath() {
     setProduct(name);
     setSearched({ q: name, max: budget, query: query.trim() });
     setState({ status: "loading" });
+    onResults();
+    window.scrollTo({ top: 0, behavior: "smooth" });
     try {
       const res = await fetch(`/api/offers?${new URLSearchParams({ q: query.trim(), max: String(budget), idea: name })}`);
       const data = await res.json();
@@ -37,10 +63,25 @@ export default function KnowPath() {
     }
   }
 
+  // A search from the top bar.
+  useEffect(() => {
+    if (request) search(request.q, 2000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request]);
+
   const best = state?.status === "done" ? state.data.offers.find(isComparable) : undefined;
+  const showResults = !!searched && view === "results";
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      {showResults && searched && (
+        <Crumbs
+          onBack={() => window.history.back()}
+          trail={[{ label: "Home", onClick: onFind }, { label: "Compare prices", onClick: onHome }, { label: searched.q }]}
+        />
+      )}
+      {!showResults && (
+      <>
       <div className="text-center">
         <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-forest ring-1 ring-gold/50">
           <span className="text-gold">$</span> Price check
@@ -102,18 +143,51 @@ export default function KnowPath() {
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span>Try:</span>
-            {EXAMPLES.map((ex) => (
-              <button key={ex} type="button" onClick={() => search(ex)} className="rounded-full bg-ivory px-2.5 py-1 text-forest ring-1 ring-line hover:ring-forest/50">
-                {ex}
-              </button>
-            ))}
-          </div>
         </div>
       </form>
 
-      {searched && (
+      <section aria-labelledby="popular" className="space-y-3">
+        <h2 id="popular" className="font-display text-2xl text-forest">
+          Popular gifts to price-check
+        </h2>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {POPULAR.map((p) => (
+            <li key={p.name}>
+              <button
+                type="button"
+                onClick={() => search(p.name, max)}
+                className="flex h-full w-full flex-col items-start gap-2 rounded-2xl bg-white p-3.5 text-left ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md hover:ring-forest/40"
+              >
+                <span aria-hidden className="grid h-11 w-11 place-items-center rounded-xl bg-ivory text-2xl ring-1 ring-line">
+                  {p.icon}
+                </span>
+                <span className="text-sm font-semibold leading-tight text-charcoal">{p.name}</span>
+                <span className="mt-auto text-xs font-medium text-burgundy">Compare prices →</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          onClick={onFind}
+          className="flex w-full items-center gap-3 rounded-2xl bg-forest px-4 py-3.5 text-left text-ivory transition hover:-translate-y-0.5"
+        >
+          <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold text-xl">
+            🤔
+          </span>
+          <span className="flex-1">
+            <span className="block font-semibold">Not sure what to get?</span>
+            <span className="text-sm text-ivory/75">Describe the person and get ideas you can check.</span>
+          </span>
+          <span aria-hidden className="text-gold">
+            →
+          </span>
+        </button>
+      </section>
+      </>
+      )}
+
+      {showResults && searched && (
         <section aria-labelledby="know-results" className="[&>div:last-child>div]:rounded-b-3xl rounded-3xl bg-paper shadow-sm ring-1 ring-line">
           <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-5 sm:px-6">
             <div>
@@ -137,7 +211,7 @@ export default function KnowPath() {
         </section>
       )}
 
-      {searched && state?.status === "done" && (
+      {showResults && searched && state?.status === "done" && (
         <SimilarStrip
           key={`${searched.q}|${searched.max}`}
           name={searched.q}
@@ -151,7 +225,6 @@ export default function KnowPath() {
           }
           onPick={(it) => {
             search(it.name, searched.max, it.searchQuery);
-            document.getElementById("know-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
         />
       )}

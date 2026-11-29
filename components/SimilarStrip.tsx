@@ -101,7 +101,12 @@ export default function SimilarStrip({
                     </span>
                     <span className="text-sm font-semibold text-forest">~{money(it.estPrice)}</span>
                   </div>
-                  <p className="mt-2 text-sm font-semibold leading-snug text-charcoal">{it.name}</p>
+                  <p className="mt-2.5 flex items-center gap-2.5 text-sm font-semibold leading-snug text-charcoal">
+                    <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ivory text-2xl ring-1 ring-line">
+                      {it.icon ?? a.icon}
+                    </span>
+                    {it.name}
+                  </p>
                   <p className="mt-1 flex-1 text-xs leading-relaxed text-muted">{it.note}</p>
                   <button
                     type="button"

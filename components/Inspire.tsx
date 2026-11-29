@@ -10,6 +10,10 @@ export const THEMES = [
   { icon: "🧶", tile: "bg-emerald-100", title: "For the hobbyist", text: "Has a hobby they put a lot of time into and likes tools or supplies that make it more fun." },
   { icon: "🎟️", tile: "bg-violet-100", title: "Experiences, not things", text: "Has enough stuff. Would rather do something memorable than own something new." },
   { icon: "🎁", tile: "bg-rose-100", title: "Under $25", text: "A small, thoughtful gift that still feels personal.", budget: 25 },
+  { icon: "🍳", tile: "bg-orange-100", title: "The home cook", text: "Loves cooking and trying new recipes at home." },
+  { icon: "🫖", tile: "bg-sky-100", title: "Tea & coffee lover", text: "Drinks a lot of tea and coffee and enjoys a slow morning cup." },
+  { icon: "🏡", tile: "bg-lime-100", title: "Just moved", text: "Just moved into a new apartment and is still setting it up." },
+  { icon: "🎮", tile: "bg-indigo-100", title: "Game night", text: "Plays video games and board games with friends." },
 ] as const;
 
 const RECIPIENTS = [
@@ -53,7 +57,7 @@ export default function Inspire({ onTheme, onQuizDone }: { onTheme: (t: (typeof 
           <h2 id="inspire" className="font-display text-2xl text-forest">
             No idea yet? Start here.
           </h2>
-          <p className="text-sm text-muted">Take a 30-second quiz, or pick a theme to fill in the form.</p>
+          <p className="text-sm text-muted">Take a 30-second quiz, or pick a gift guide to fill in the form.</p>
         </div>
         <button
           type="button"
@@ -89,6 +93,7 @@ export default function Inspire({ onTheme, onQuizDone }: { onTheme: (t: (typeof 
                   {t.icon}
                 </span>
                 <span className="text-sm font-semibold leading-tight text-charcoal">{t.title}</span>
+                <span className="line-clamp-2 text-xs leading-snug text-muted">{t.text}</span>
               </button>
             </li>
           ))}

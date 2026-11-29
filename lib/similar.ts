@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { z } from "zod";
+import { cleanIcon } from "./icon";
 
 /**
  * Similar products: given one gift idea or product, suggest 4 close alternatives, each from a different angle
@@ -7,7 +8,7 @@ import { z } from "zod";
  * learns anything about the recipient here, so it can't invent anything about them.
  */
 export const ANGLES = ["cheaper", "upgrade", "other brand", "different take"] as const;
-export type SimilarItem = { name: string; note: string; estPrice: number; searchQuery: string; angle: (typeof ANGLES)[number] };
+export type SimilarItem = { name: string; note: string; estPrice: number; searchQuery: string; angle: (typeof ANGLES)[number]; icon?: string };
 
 const Item = z.object({
   name: z.string().min(2).max(120),
@@ -15,6 +16,7 @@ const Item = z.object({
   estPrice: z.number().nonnegative(),
   searchQuery: z.string().min(2).max(120),
   angle: z.enum(ANGLES),
+  icon: z.string(),
 });
 const Schema = z.object({ items: z.array(Item) });
 const jsonSchema = {
@@ -32,8 +34,9 @@ const jsonSchema = {
           estPrice: { type: "number", description: "Typical new price in USD." },
           searchQuery: { type: "string", description: "What to type into Google Shopping to find it." },
           angle: { type: "string", enum: [...ANGLES] },
+          icon: { type: "string", description: "ONE emoji that pictures this product." },
         },
-        required: ["name", "note", "estPrice", "searchQuery", "angle"],
+        required: ["name", "note", "estPrice", "searchQuery", "angle", "icon"],
       },
     },
   },
@@ -76,5 +79,6 @@ export async function findSimilar(input: { name: string; maxPrice: number; refPr
       // "Cheaper" has to be cheaper: at least 5% under what the original costs, when we know that.
       .filter((i) => !(ref && i.angle === "cheaper" && i.estPrice > ref * 0.95))
       .slice(0, 4)
+      .map((i) => ({ ...i, icon: cleanIcon(i.icon) }))
   );
 }

@@ -5,7 +5,7 @@ import { BUSY_MESSAGE, clientIp, globalModelBudget, rateLimit } from "@/lib/rate
 
 const Body = z.object({
   prefs: z.object({
-    recipient: z.string().trim().min(1).max(80),
+    recipient: z.string().trim().min(1).max(80).regex(/\p{L}{2,}/u, "Who is it for? Use words, like “my sister”."),
     budget: z.number().min(5).max(2000),
     interests: z.string().trim().min(3).max(600),
     occasion: z.string().trim().max(60).optional(),

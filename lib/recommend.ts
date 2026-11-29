@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { z } from "zod";
 import { groundReasons, realQuotes } from "./grounding";
+import { cleanIcon } from "./icon";
 import { CATEGORIES, type GiftIdea, type Preferences, type Profile, type ProfileFact, type RecommendResponse } from "./types";
 
 const IdeaSchema = z.object({
@@ -10,6 +11,7 @@ const IdeaSchema = z.object({
   searchQuery: z.string(),
   category: z.enum(CATEGORIES),
   covers: z.array(z.string()),
+  icon: z.string(),
 });
 const FactSchema = z.object({ label: z.string(), kind: z.enum(["interest", "constraint", "trait"]), quote: z.string() });
 const ResultSchema = z.object({ facts: z.array(FactSchema).optional(), ideas: z.array(IdeaSchema) });
@@ -24,8 +26,9 @@ const ideaJson = {
     searchQuery: { type: "string", description: "A 3-7 word Google Shopping query that finds this exact kind of product." },
     category: { type: "string", enum: [...CATEGORIES], description: "What kind of gift this is." },
     covers: { type: "array", items: { type: "string" }, description: "Exact labels of the profile facts this idea uses." },
+    icon: { type: "string", description: "ONE emoji that pictures this exact product (a book -> 📖, a plant kit -> 🪴, a teapot -> 🫖, a blanket -> 🛋️). Not a generic gift or palette emoji." },
   },
-  required: ["name", "why", "estPrice", "searchQuery", "category", "covers"],
+  required: ["name", "why", "estPrice", "searchQuery", "category", "covers", "icon"],
 };
 const factJson = {
   type: "object",
@@ -233,6 +236,7 @@ function cleanIdeas(raw: z.infer<typeof IdeaSchema>[], profile: Profile): GiftId
   const labels = new Map(profile.facts.map((f) => [key(f.label), f.label]));
   return raw.map((i) => ({
     ...i,
+    icon: cleanIcon(i.icon),
     covers: [...new Set(i.covers.map((c) => labels.get(key(c))).filter((c): c is string => !!c))],
   }));
 }

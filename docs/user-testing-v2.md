@@ -47,7 +47,13 @@ Completed task 1? yes / partly / no · task 2? yes / partly / no · Time: __ / _
 ---
 
 ## Results
-_To fill in after retesting (by Nov 30)._
+_Filling in as retests come in (by Nov 30)._
+
+**Friend (not one of the original 3), Nov 29, laptop, live site.** Liked having two clear ways in ("Help me find a
+gift" and "I know what I want"). Stuck or unhappy on: the layout felt rough next to Amazon-style shops; the first
+idea's picture "doesn't look real, like it was picked at random"; no Back button or sense of where they were; wanted
+more inspiration. Typed "46" as the recipient and got "Your 46". All of it changed the same day:
+`docs/v2-changes.md` §2d.
 
 | Tester | v1: stuck on | v2: what happened | Still stuck? |
 | --- | --- | --- | --- |

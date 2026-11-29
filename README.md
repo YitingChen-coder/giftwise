@@ -6,6 +6,7 @@ AI gift ideas for U.S. holiday shoppers, plus live price comparison across retai
 - **Help me find a gift:** take a 5-question quiz, pick a theme, or describe them → 5 ideas within budget, each with "Based on what you said" evidence → edit the "What we heard" tags or refine in plain words → compare real prices.
 - **I know what I want:** type the product → best price across stores, with a "good price?" verdict against today's stores and alternatives kept apart.
 - **Similar products and AI photo check:** ✦ Similar gives 4 alternatives (cheaper, upgrade, other brand, different take); 🔍 AI photo check reads a listing photo and says whether it's what you want and what to confirm.
+- **Shop-style navigation:** header search goes straight to prices; a category bar (For Mom, Under $25, Stocking stuffers…) fills the form; ← Back and breadcrumbs on every results page, and the browser Back button works (`?v=` in the URL); filter ideas by kind and sort by price.
 - **Gift list:** ♡ Save any idea or price → a panel grouped by person with budget progress, Idea / Bought / Wrapped status, the card note, and "Copy list". Stored in this browser only.
 
 - Live app: https://giftwise-fawn.vercel.app
@@ -45,7 +46,7 @@ node --env-file=.env.local scripts/eval-v2.mjs http://localhost:3000 --offers --
 - `app/api/note/route.ts` → `lib/note.ts`.
 - `app/api/similar/route.ts` → `lib/similar.ts` (4 alternatives, one per angle, product facts only).
 - `app/api/inspect/route.ts` → `lib/inspect.ts` (photo check; allowlisted image hosts, fetched and size-checked server-side, gpt-4o-mini vision at low detail).
-- UI: `components/GiftFinder.tsx` (find path), `Inspire.tsx` (quiz and themes), `ProfileCard.tsx` (tags), `Offers.tsx` (comparison), `KnowPath.tsx` (I know what I want), `GiftNote.tsx`.
+- UI: `components/AppShell.tsx` (header search, category bar, URL-based views), `Crumbs.tsx`, `components/GiftFinder.tsx` (find path, filter/sort), `Inspire.tsx` (quiz and themes), `ProfileCard.tsx` (tags), `Offers.tsx` (comparison), `KnowPath.tsx` (I know what I want), `GiftNote.tsx`.
 
 ## Security and cost
 

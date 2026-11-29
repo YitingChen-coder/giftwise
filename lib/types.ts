@@ -22,6 +22,8 @@ export type GiftIdea = {
   removedClaims?: string[];
   /** Set when the idea came from "Similar" on another idea: that idea's name and the angle (cheaper, upgrade…). */
   similarTo?: { name: string; angle: string };
+  /** One emoji the model picked to picture this product (until a real store photo is loaded). */
+  icon?: string;
 };
 
 /** One thing the shopper told us about the recipient, shown as an editable tag. */

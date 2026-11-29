@@ -55,14 +55,30 @@ export default function IdeaCard({
         <div className="flex items-start gap-3.5 sm:gap-5">
           <div className="relative shrink-0">
             {best?.thumbnail ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={best.thumbnail} alt="" className="h-14 w-14 rounded-2xl bg-white object-contain ring-1 ring-line sm:h-20 sm:w-20" />
+              <button type="button" onClick={onCompare} aria-label={`${isOpen ? "Hide" : "Show"} store photos and prices for ${idea.name}`} className="block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={best.thumbnail} alt="" className="h-16 w-16 rounded-2xl bg-white object-contain p-1 ring-1 ring-line sm:h-20 sm:w-20" />
+              </button>
             ) : (
-              <span className={`grid h-14 w-14 place-items-center rounded-2xl text-2xl sm:h-20 sm:w-20 sm:text-4xl ${s.tile}`} aria-hidden>
-                {s.emoji}
-              </span>
+              <button
+                type="button"
+                onClick={onCompare}
+                aria-label={`See real store photos and prices for ${idea.name}`}
+                title="See real store photos"
+                className={`group/tile relative grid h-16 w-16 place-items-center overflow-hidden rounded-2xl ring-1 ring-black/5 transition hover:shadow-md sm:h-20 sm:w-20 ${s.tile}`}
+              >
+                <span aria-hidden className="text-3xl transition group-hover/tile:-translate-y-1.5 group-hover/tile:scale-105 sm:text-[2.6rem]">
+                  {idea.icon ?? s.emoji}
+                </span>
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 bg-forest/90 py-0.5 text-center text-[10px] font-semibold text-ivory opacity-0 transition group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100"
+                >
+                  📷 Photos
+                </span>
+              </button>
             )}
-            <span className="absolute -left-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-forest text-[11px] font-semibold text-ivory ring-2 ring-paper">
+            <span className="pointer-events-none absolute -left-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-forest text-[11px] font-semibold text-ivory ring-2 ring-paper">
               {index + 1}
             </span>
           </div>
