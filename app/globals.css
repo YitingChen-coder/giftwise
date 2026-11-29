@@ -57,3 +57,25 @@ body {
   from { transform: translateX(100%); }
   to { transform: none; }
 }
+
+/* One button system: primary (forest), accent (burgundy), secondary (outlined), ghost. Sizes via px/py utilities. */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold whitespace-nowrap transition duration-150 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-forest px-4 py-2.5 text-ivory shadow-sm hover:bg-forest-soft;
+  }
+  .btn-accent {
+    @apply bg-burgundy px-4 py-2.5 text-ivory shadow-sm hover:bg-[#7a1f2e];
+  }
+  .btn-secondary {
+    @apply bg-white px-4 py-2.5 text-forest ring-1 ring-line hover:ring-forest/50 hover:bg-ivory/60;
+  }
+  .btn-ghost {
+    @apply px-3 py-2 text-forest hover:bg-forest/5;
+  }
+  .card {
+    @apply rounded-2xl bg-white ring-1 ring-line shadow-[0_1px_2px_rgba(22,61,50,0.06),0_8px_24px_-12px_rgba(22,61,50,0.12)];
+  }
+}

@@ -73,3 +73,16 @@ Testers asked for something closer to Amazon-style shops, real-looking pictures,
 Re-check: 14 states (added "sorted") × 390/1440 px, axe-core: **0 violations**; keyboard trap test passes; Back,
 Forward, breadcrumb, header search and shortcut flows pass in a scripted browser; production build loaded 12 times
 with 0 console errors.
+
+## Polish pass (Nov 29, later): "still rough"
+| Found | Change |
+| --- | --- |
+| Emoji used as UI icons (nav, buttons, search, filter chips, store placeholders) looked cheap and uneven | One line-icon set (`components/Icon.tsx`, Lucide paths); emoji kept only for product pictures |
+| Five or six different button looks | One button system in `globals.css`: primary, accent, secondary, ghost; cards share one `.card` style |
+| Idea card actions scattered over two lines, "Write a card note" alone at the bottom | Product-card layout: picture left (larger), category pill, title, round ♥ save; an action bar at the bottom with the price on the left (AI estimate or real best price) and Similar · Card note · Compare prices on the right. On phones Compare prices is full width |
+| Search button looked broken when the box was empty (faded pink) | Always solid; an empty search just focuses the box |
+| Filter bar wrapped to two rows | One row: chips scroll sideways, sort stays on the right |
+| Recipient buttons with people emoji | Plain text chips |
+| Gold link on the green card: 3.84:1 on hover (axe) | Lighter gold, passes 4.5:1 |
+
+Re-check: 14 states × 390/1440, axe-core **0 violations**, keyboard trap test passes.

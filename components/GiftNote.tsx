@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Spinner } from "./Offers";
+import Icon from "./Icon";
 
 type Notes = { warm: string; funny: string; short: string };
 const TONES: { key: keyof Notes; label: string }[] = [
@@ -10,8 +11,11 @@ const TONES: { key: keyof Notes; label: string }[] = [
   { key: "short", label: "Short" },
 ];
 
-/** One tap writes a card message in three tones, from the same facts the ideas use. */
-export default function GiftNote({
+/**
+ * One tap writes a card message in three tones, from the same facts the ideas use.
+ * A hook returning the button and the panel, so a card can put them in different places.
+ */
+export function useGiftNote({
   recipient,
   gift,
   occasion,
@@ -29,6 +33,7 @@ export default function GiftNote({
   const [tone, setTone] = useState<keyof Notes>("warm");
   const [copied, setCopied] = useState(false);
   const [kept, setKept] = useState(false);
+  const [open, setOpen] = useState(false);
 
   async function write() {
     setState("loading");
@@ -42,6 +47,7 @@ export default function GiftNote({
       if (!res.ok) throw new Error(data.error);
       setNotes(data);
       setState("done");
+      setOpen(true);
     } catch {
       setState("error");
     }
@@ -58,31 +64,31 @@ export default function GiftNote({
     }
   }
 
-  if (state !== "done" || !notes) {
-    return (
-      <button
-        type="button"
-        onClick={write}
-        disabled={state === "loading"}
-        className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-burgundy transition hover:bg-burgundy/5 disabled:opacity-60"
-      >
-        {state === "loading" ? (
-          <>
-            <Spinner /> Writing…
-          </>
-        ) : state === "error" ? (
-          "Couldn't write a note. Try again"
-        ) : (
-          <>
-            <span aria-hidden>✎</span> Write a card note
-          </>
-        )}
-      </button>
-    );
-  }
+  const button = (
+    <button
+      type="button"
+      onClick={() => (notes ? setOpen((o) => !o) : write())}
+      disabled={state === "loading"}
+      aria-expanded={notes ? open : undefined}
+      className={`btn btn-ghost ${open ? "bg-burgundy/8 text-burgundy" : "text-burgundy hover:bg-burgundy/5"}`}
+    >
+      {state === "loading" ? (
+        <>
+          <Spinner /> Writing…
+        </>
+      ) : state === "error" ? (
+        "Couldn't write it. Try again"
+      ) : (
+        <>
+          <Icon name="pen" /> Card note
+        </>
+      )}
+    </button>
+  );
+  if (!notes || !open) return { button, panel: null };
 
-  return (
-    <div className="mt-1 w-full rounded-2xl bg-white p-4 ring-1 ring-gold/60">
+  const panel = (
+    <div className="rounded-2xl bg-ivory/70 p-4 ring-1 ring-gold/50 animate-[rise_.2s_ease-out]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-burgundy">For the card</p>
         <div role="tablist" aria-label="Note tone" className="flex gap-1">
@@ -124,4 +130,5 @@ export default function GiftNote({
       </div>
     </div>
   );
+  return { button, panel };
 }

@@ -6,6 +6,7 @@ import { GiftListProvider, daysUntilChristmas, useGiftList } from "@/lib/giftLis
 import GiftFinder, { type Preset } from "./GiftFinder";
 import KnowPath from "./KnowPath";
 import GiftListDrawer from "./GiftListDrawer";
+import Icon from "./Icon";
 
 export type Mode = "find" | "know";
 export type View = "home" | "results";
@@ -14,13 +15,13 @@ export type Nav = { mode: Mode; find: View; know: View };
 const START: Nav = { mode: "find", find: "home", know: "home" };
 
 /** Shop-style shortcuts under the header: each one fills the gift form (or opens price compare). */
-const SHORTCUTS: { label: string; icon: string; preset: Omit<Preset, "n"> }[] = [
-  { label: "For Mom", icon: "👩", preset: { recipient: "Mom" } },
-  { label: "For Dad", icon: "👨", preset: { recipient: "Dad" } },
-  { label: "For Partner", icon: "💞", preset: { recipient: "Partner" } },
-  { label: "Under $25", icon: "🏷️", preset: { budget: 25 } },
-  { label: "Stocking stuffers", icon: "🧦", preset: { budget: 20, interests: "Small, fun stocking stuffers: little treats, cozy socks, a small gadget." } },
-  { label: "Experiences", icon: "🎟️", preset: { interests: "Has enough stuff. Would rather do something memorable than own something new." } },
+const SHORTCUTS: { label: string; preset: Omit<Preset, "n"> }[] = [
+  { label: "For Mom", preset: { recipient: "Mom" } },
+  { label: "For Dad", preset: { recipient: "Dad" } },
+  { label: "For Partner", preset: { recipient: "Partner" } },
+  { label: "Under $25", preset: { budget: 25 } },
+  { label: "Stocking stuffers", preset: { budget: 20, interests: "Small, fun stocking stuffers: little treats, cozy socks, a small gadget." } },
+  { label: "Experiences", preset: { interests: "Has enough stuff. Would rather do something memorable than own something new." } },
 ];
 
 export default function AppShell() {
@@ -77,27 +78,30 @@ function Shell() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-30 border-b border-line/70 bg-ivory/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:gap-5 sm:px-6">
-          <button type="button" onClick={() => go({ mode: "find", find: "home" })} className="shrink-0 font-display text-2xl tracking-tight text-forest">
-            <span className="text-gold">✧</span> GiftWise<span className="text-burgundy">.</span>
+      <header className="sticky top-0 z-30 bg-paper/95 shadow-[0_1px_0_var(--line),0_6px_20px_-14px_rgba(22,61,50,0.35)] backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6">
+          <button type="button" onClick={() => go({ mode: "find", find: "home" })} className="flex shrink-0 items-center gap-2 font-display text-[1.6rem] leading-none tracking-tight text-forest">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-forest text-gold">
+              <Icon name="gift" className="h-[18px] w-[18px]" />
+            </span>
+            GiftWise
           </button>
           <HeaderSearch onSearch={searchProduct} className="hidden flex-1 sm:flex" />
           <ListButton />
         </div>
-        <div className="px-4 pb-2.5 sm:hidden">
+        <div className="px-4 pb-3 sm:hidden">
           <HeaderSearch onSearch={searchProduct} className="flex" />
         </div>
-        <nav aria-label="Shop" className="border-t border-line/60 bg-forest text-ivory">
-          <ul className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-3 py-1.5 text-sm [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:px-5 lg:[mask-image:none]">
+        <nav aria-label="Shop" className="bg-forest text-ivory">
+          <ul className="mx-auto flex max-w-6xl items-center gap-0.5 overflow-x-auto px-3 py-1.5 text-[13px] [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:px-5 lg:[mask-image:none]">
             <li>
               <SubLink active={nav.mode === "find"} onClick={() => go({ mode: "find", find: "home" })}>
-                <span aria-hidden>🎁</span> Gift finder
+                <Icon name="sparkles" className="h-3.5 w-3.5" /> Gift finder
               </SubLink>
             </li>
             <li>
               <SubLink active={nav.mode === "know"} onClick={() => go({ mode: "know", know: "home" })}>
-                <span aria-hidden>🏷️</span> Compare prices
+                <Icon name="tag" className="h-3.5 w-3.5" /> Compare prices
               </SubLink>
             </li>
             <li aria-hidden className="mx-1 h-5 w-px shrink-0 bg-ivory/25" />
@@ -109,13 +113,14 @@ function Shell() {
                     go({ mode: "find", find: "home" }, { scroll: false });
                   }}
                 >
-                  <span aria-hidden>{s.icon}</span> {s.label}
+                  {s.label}
                 </SubLink>
               </li>
             ))}
             {days !== null && days <= 60 && (
-              <li className="ml-auto hidden shrink-0 pl-3 text-xs text-gold 2xl:block">
-                🎄 {days === 0 ? "It's Christmas!" : `${days} day${days === 1 ? "" : "s"} to Christmas`}
+              <li className="ml-auto hidden shrink-0 items-center gap-1.5 pl-3 text-xs text-gold 2xl:flex">
+                <Icon name="calendar" className="h-3.5 w-3.5" />
+                {days === 0 ? "It's Christmas!" : `${days} day${days === 1 ? "" : "s"} to Christmas`}
               </li>
             )}
           </ul>
@@ -172,14 +177,13 @@ function HeaderSearch({ onSearch, className = "" }: { onSearch: (q: string) => v
       onSubmit={(e) => {
         e.preventDefault();
         if (q.trim().length >= 2) onSearch(q.trim());
+        else (e.currentTarget.querySelector("input") as HTMLInputElement | null)?.focus();
       }}
-      className={`items-center overflow-hidden rounded-full bg-white ring-1 ring-line focus-within:ring-2 focus-within:ring-forest/40 ${className}`}
+      className={`h-11 items-center overflow-hidden rounded-full bg-white ring-1 ring-line transition focus-within:ring-2 focus-within:ring-forest/50 ${className}`}
     >
       <label className="flex flex-1 items-center">
         <span className="sr-only">Search a product to compare prices</span>
-        <span aria-hidden className="pl-4 text-muted">
-          🔍
-        </span>
+        <Icon name="search" className="ml-4 h-[18px] w-[18px] text-muted" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -188,7 +192,7 @@ function HeaderSearch({ onSearch, className = "" }: { onSearch: (q: string) => v
           className="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-charcoal placeholder:text-muted focus:outline-none"
         />
       </label>
-      <button type="submit" disabled={q.trim().length < 2} className="m-1 shrink-0 rounded-full bg-burgundy px-4 py-1.5 text-sm font-semibold text-ivory hover:bg-[#7a1f2e] disabled:opacity-60">
+      <button type="submit" aria-disabled={q.trim().length < 2} className="btn btn-primary m-1 h-9 py-0">
         Search
       </button>
     </form>
@@ -201,8 +205,8 @@ function SubLink({ active, onClick, children }: { active?: boolean; onClick: () 
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 transition ${
-        active ? "bg-ivory font-semibold text-forest" : "text-ivory/90 hover:bg-white/10 hover:text-ivory"
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition ${
+        active ? "bg-ivory text-forest" : "text-ivory/85 hover:bg-white/10 hover:text-ivory"
       }`}
     >
       {children}
@@ -217,9 +221,9 @@ function ListButton() {
     <button
       type="button"
       onClick={() => list.setOpen(true)}
-      className="ml-auto inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-burgundy ring-1 ring-burgundy/25 transition hover:bg-burgundy/5 sm:ml-0"
+      className="btn btn-secondary ml-auto h-11 px-4 text-burgundy sm:ml-0"
     >
-      <span aria-hidden>{n ? "♥" : "♡"}</span>
+      <Icon name="heart" filled={n > 0} className="h-[18px] w-[18px]" />
       Gift list
       <span
         key={n}

@@ -6,7 +6,8 @@ import type { SimilarItem } from "@/lib/similar";
 import SimilarStrip from "./SimilarStrip";
 import { useGiftList } from "@/lib/giftList";
 import { styleFor } from "./categories";
-import GiftNote from "./GiftNote";
+import { useGiftNote } from "./GiftNote";
+import Icon from "./Icon";
 import SaveButton from "./SaveButton";
 import { OffersPanel, isComparable, money, storeName, type OfferState } from "./Offers";
 
@@ -44,108 +45,116 @@ export default function IdeaCard({
     ...(best ? { price: best.price, priceText: best.priceText, store: storeName(best), link: best.link, thumbnail: best.thumbnail } : {}),
   };
 
+  const note = useGiftNote({
+    recipient: prefs.recipient,
+    gift: idea.name,
+    occasion: prefs.occasion,
+    facts,
+    onKeep: (text) => list.upsert({ ...base, note: text }, prefs.budget),
+  });
+
   return (
     <li
-      className={`group/card overflow-hidden rounded-3xl bg-paper ring-1 transition-all animate-[rise_.35s_ease-out_both] ${
-        isOpen ? "shadow-xl ring-forest/25" : "shadow-[0_2px_12px_-6px_rgba(22,61,50,0.18)] ring-line hover:shadow-lg"
-      }`}
+      className={`card overflow-hidden transition-shadow animate-[rise_.35s_ease-out_both] ${isOpen ? "ring-forest/30 shadow-lg" : "hover:shadow-md"}`}
       style={{ animationDelay: `${Math.min(index, 4) * 60}ms` }}
     >
-      <div className="p-5 sm:p-6">
-        <div className="flex items-start gap-3.5 sm:gap-5">
-          <div className="relative shrink-0">
-            {best?.thumbnail ? (
-              <button type="button" onClick={onCompare} aria-label={`${isOpen ? "Hide" : "Show"} store photos and prices for ${idea.name}`} className="block">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={best.thumbnail} alt="" className="h-16 w-16 rounded-2xl bg-white object-contain p-1 ring-1 ring-line sm:h-20 sm:w-20" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onCompare}
-                aria-label={`See real store photos and prices for ${idea.name}`}
-                title="See real store photos"
-                className={`group/tile relative grid h-16 w-16 place-items-center overflow-hidden rounded-2xl ring-1 ring-black/5 transition hover:shadow-md sm:h-20 sm:w-20 ${s.tile}`}
-              >
-                <span aria-hidden className="text-3xl transition group-hover/tile:-translate-y-1.5 group-hover/tile:scale-105 sm:text-[2.6rem]">
-                  {idea.icon ?? s.emoji}
-                </span>
-                <span
-                  aria-hidden
-                  className="absolute inset-x-0 bottom-0 bg-forest/90 py-0.5 text-center text-[10px] font-semibold text-ivory opacity-0 transition group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100"
-                >
-                  📷 Photos
-                </span>
-              </button>
-            )}
-            <span className="pointer-events-none absolute -left-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-forest text-[11px] font-semibold text-ivory ring-2 ring-paper">
-              {index + 1}
-            </span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className={`text-[11px] font-bold uppercase tracking-[0.12em] ${s.text}`}>
-              {s.label}
-              {idea.similarTo && (
-                <span className="ml-2 normal-case tracking-normal text-muted">
-                  · {idea.similarTo.angle} alternative to {idea.similarTo.name}
-                </span>
-              )}
-            </p>
-            <h3 className="mt-0.5 font-display text-xl leading-snug text-charcoal sm:text-[1.35rem]">{idea.name}</h3>
-          </div>
-          <SaveButton item={base} budget={prefs.budget} />
-        </div>
-
-        <div className="sm:pl-[100px]">
-          <p className="mt-3 text-[15px] leading-relaxed text-charcoal/85 sm:mt-1">{idea.why}</p>
-          <Evidence idea={idea} />
-
-          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+      <div className="flex gap-4 p-4 sm:gap-6 sm:p-6">
+        <div className="relative shrink-0">
+          {best?.thumbnail ? (
+            <button type="button" onClick={onCompare} aria-label={`${isOpen ? "Hide" : "Show"} store photos and prices for ${idea.name}`} className="block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={best.thumbnail} alt="" className="h-20 w-20 rounded-xl bg-white object-contain p-1.5 ring-1 ring-line sm:h-28 sm:w-28" />
+            </button>
+          ) : (
             <button
               type="button"
               onClick={onCompare}
-              aria-expanded={isOpen}
-              className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-                isOpen ? "bg-white text-forest ring-1 ring-forest" : "bg-forest text-ivory shadow-sm hover:bg-forest-soft"
-              }`}
+              aria-label={`See real store photos and prices for ${idea.name}`}
+              title="See real store photos"
+              className={`group/tile relative grid h-20 w-20 place-items-center overflow-hidden rounded-xl ring-1 ring-black/5 transition hover:shadow-md sm:h-28 sm:w-28 ${s.tile}`}
             >
-              {isOpen ? "Hide prices" : "Compare prices & photos"}
-              <span aria-hidden className={`transition-transform ${isOpen ? "rotate-180" : ""}`}>
-                ⌄
+              <span aria-hidden className="text-4xl drop-shadow-sm transition group-hover/tile:-translate-y-2 group-hover/tile:scale-105 sm:text-5xl">
+                {idea.icon ?? s.emoji}
+              </span>
+              <span
+                aria-hidden
+                className="absolute inset-x-0 bottom-0 flex translate-y-full items-center justify-center gap-1 bg-forest/90 py-1 text-[10px] font-semibold text-ivory transition group-hover/tile:translate-y-0 group-focus-visible/tile:translate-y-0"
+              >
+                <Icon name="camera" className="h-3 w-3" /> Photos
               </span>
             </button>
-            {best ? (
-              <span className="rounded-full bg-forest/8 px-3 py-1.5 text-sm text-muted">
-                from <strong className="text-forest">{best.priceText}</strong> at {storeName(best)}
-                {storeCount > 1 && ` · ${storeCount} stores`}
-              </span>
-            ) : (
-              <span className="text-sm text-muted" title="The AI's rough estimate, not a store price">
-                ~{money(idea.estPrice)} estimate
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setSimilar((v) => !v)}
-              aria-expanded={similar}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition ${
-                similar ? "bg-forest/10 text-forest" : "text-forest hover:bg-forest/5"
-              }`}
-            >
-              <span aria-hidden>✦</span> Similar
-            </button>
-            <GiftNote
-              recipient={prefs.recipient}
-              gift={idea.name}
-              occasion={prefs.occasion}
-              facts={facts}
-              onKeep={(note) => list.upsert({ ...base, note }, prefs.budget)}
-            />
+          )}
+          <span className="pointer-events-none absolute -left-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-forest text-[11px] font-semibold text-ivory ring-2 ring-white">
+            {index + 1}
+          </span>
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.tile} ${s.text}`}>{s.label}</span>
+                {idea.similarTo && (
+                  <span className="text-xs text-muted">
+                    {idea.similarTo.angle} alternative to {idea.similarTo.name}
+                  </span>
+                )}
+              </p>
+              <h3 className="mt-1.5 font-display text-xl leading-snug text-charcoal sm:text-[1.4rem]">{idea.name}</h3>
+            </div>
+            <SaveButton item={base} budget={prefs.budget} />
+          </div>
+          <p className="mt-2 hidden text-[15px] leading-relaxed text-charcoal/80 sm:block">{idea.why}</p>
+          <div className="hidden sm:block">
+            <Evidence idea={idea} />
           </div>
         </div>
       </div>
+      {/* Phones: the reason runs full width under the picture. */}
+      <div className="-mt-1 px-4 pb-4 sm:hidden">
+        <p className="text-[15px] leading-relaxed text-charcoal/80">{idea.why}</p>
+        <Evidence idea={idea} />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line/80 bg-ivory/50 px-4 py-3 sm:px-6">
+        <div className="min-w-0">
+          {best ? (
+            <>
+              <p className="text-lg font-semibold leading-tight text-forest">
+                {best.priceText}
+                <span className="ml-1.5 text-sm font-normal text-muted">at {storeName(best)}</span>
+              </p>
+              <p className="text-xs text-muted">Best new price{storeCount > 1 ? ` · ${storeCount} stores` : ""}</p>
+            </>
+          ) : (
+            <>
+              <p className="text-lg font-semibold leading-tight text-charcoal">~{money(idea.estPrice)}</p>
+              <p className="text-xs text-muted" title="The AI's rough estimate, not a store price">
+                AI estimate · real prices one tap away
+              </p>
+            </>
+          )}
+        </div>
+        <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-1">
+          <button
+            type="button"
+            onClick={() => setSimilar((v) => !v)}
+            aria-expanded={similar}
+            className={`btn btn-ghost ${similar ? "bg-forest/8" : ""}`}
+          >
+            <Icon name="sparkles" /> Similar
+          </button>
+          {note.button}
+          <button type="button" onClick={onCompare} aria-expanded={isOpen} className={`btn order-first col-span-2 sm:order-none sm:col-span-1 sm:ml-1 ${isOpen ? "btn-secondary" : "btn-primary"}`}>
+            {isOpen ? "Hide prices" : "Compare prices & photos"}
+            <Icon name="chevronDown" className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+          </button>
+        </div>
+      </div>
+
+      {note.panel && <div className="px-4 pb-4 pt-1 sm:px-6">{note.panel}</div>}
       {similar && (
-        <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+        <div className="px-4 pb-4 sm:px-6 sm:pb-6">
           <SimilarStrip
             name={idea.name}
             maxPrice={prefs.budget}

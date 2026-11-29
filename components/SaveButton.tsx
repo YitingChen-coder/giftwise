@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { personLabel } from "./categories";
+import Icon from "./Icon";
 import { useGiftList, type NewItem } from "@/lib/giftList";
 
 /**
@@ -63,14 +64,16 @@ export default function SaveButton({
         aria-pressed={!!saved}
         aria-label={saved ? `Remove ${item.name} from your gift list` : `Save ${item.name} to your gift list`}
         title={saved ? "Saved. Tap to remove" : "Save to gift list"}
-        className={`inline-flex items-center gap-1.5 rounded-full font-semibold transition ${big ? "px-4 py-2.5 text-sm" : "px-3 py-2 text-sm"} ${
-          saved ? "bg-burgundy text-ivory hover:bg-[#7a1f2e]" : "bg-white text-burgundy ring-1 ring-burgundy/25 hover:bg-burgundy/5"
-        }`}
+        className={
+          big
+            ? `btn px-4 py-2.5 ${saved ? "bg-burgundy text-ivory hover:bg-[#7a1f2e]" : "bg-white text-burgundy ring-1 ring-burgundy/25 hover:bg-burgundy/5"}`
+            : `grid h-10 w-10 place-items-center rounded-full transition ${
+                saved ? "bg-burgundy text-ivory shadow-sm hover:bg-[#7a1f2e]" : "bg-white text-burgundy ring-1 ring-line hover:ring-burgundy/40 hover:bg-burgundy/5"
+              }`
+        }
       >
-        <span aria-hidden className={saved ? "animate-[pop_.3s_ease-out]" : ""}>
-          {saved ? "♥" : "♡"}
-        </span>
-        {saved ? "Saved" : "Save"}
+        <Icon name="heart" filled={!!saved} className={`h-[18px] w-[18px] ${saved ? "animate-[pop_.3s_ease-out]" : ""}`} />
+        {big && (saved ? "Saved" : "Save")}
       </button>
       {asking && (
         <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl bg-white p-4 text-left shadow-xl ring-1 ring-line">

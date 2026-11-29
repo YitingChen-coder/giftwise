@@ -8,6 +8,7 @@ import Inspire, { type QuizResult, type THEMES } from "./Inspire";
 import IdeaCard from "./IdeaCard";
 import { Spinner, isComparable, money, storeName, type OfferState } from "./Offers";
 import { forWhom, styleFor } from "./categories";
+import Icon, { type IconName } from "./Icon";
 import Crumbs from "./Crumbs";
 import type { View } from "./AppShell";
 import type { SimilarItem } from "@/lib/similar";
@@ -28,10 +29,10 @@ const EXAMPLES = [
   "Into hiking and film photography. Already has a good camera.",
   "Always cold, reads mystery novels, works from home.",
 ];
-const PROMISES = [
-  { icon: "✓", title: "Reasons you can check", text: "Every idea shows which of your words it rests on. Invented details get removed." },
-  { icon: "$", title: "Real prices, honest verdict", text: "Live prices from real stores, and whether today's best one is actually good." },
-  { icon: "♥", title: "A list that keeps up", text: "Save ideas per person, track bought and wrapped, and stay on budget." },
+const PROMISES: { icon: IconName; title: string; text: string }[] = [
+  { icon: "shield", title: "Reasons you can check", text: "Every idea shows which of your words it rests on. Invented details get removed." },
+  { icon: "tag", title: "Real prices, honest verdict", text: "Live prices from real stores, and whether today's best one is actually good." },
+  { icon: "heart", title: "A list that keeps up", text: "Save ideas per person, track bought and wrapped, and stay on budget." },
 ];
 
 const chip = (active: boolean) =>
@@ -291,7 +292,6 @@ export default function GiftFinder({
           <div className="mt-2.5 flex flex-wrap gap-2">
             {RECIPIENTS.map((r) => (
               <button type="button" key={r.label} onClick={() => setRecipient(r.label)} aria-pressed={recipient === r.label} className={chip(recipient === r.label)}>
-                <span aria-hidden>{r.icon}</span>
                 {r.label}
               </button>
             ))}
@@ -393,9 +393,7 @@ export default function GiftFinder({
             </>
           ) : (
             <>
-              <span className="text-gold transition group-hover:rotate-12" aria-hidden>
-                ✦
-              </span>
+              <Icon name="sparkles" className="h-4 w-4 text-gold transition group-hover:rotate-12" />
               {editing ? "Update gift ideas" : "Find gift ideas"}
             </>
           )}
@@ -431,7 +429,7 @@ export default function GiftFinder({
           <div className="space-y-10">
             <section aria-labelledby="intro">
               <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-forest ring-1 ring-gold/50">
-                <span className="text-gold">✦</span> Holiday gift finder
+                <Icon name="sparkles" className="h-3.5 w-3.5 text-gold" /> Holiday gift finder
                 {days !== null && days <= 60 && <span className="font-medium normal-case tracking-normal text-burgundy">· 🎄 {days === 0 ? "it's Christmas!" : `${days} days to Christmas`}</span>}
               </p>
               <h1 id="intro" className="mt-5 font-display text-[2.6rem] leading-[1.02] tracking-tight text-forest sm:text-6xl">
@@ -443,8 +441,8 @@ export default function GiftFinder({
               <ul className="mt-7 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-1 xl:grid-cols-3">
                 {PROMISES.map((p) => (
                   <li key={p.title} className="flex flex-col gap-2 rounded-2xl bg-white/70 p-3 ring-1 ring-line/80 sm:p-3.5 lg:flex-row lg:gap-3 xl:flex-col xl:gap-2">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold/25 text-sm font-bold text-forest" aria-hidden>
-                      {p.icon}
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-forest/8 text-forest" aria-hidden>
+                      <Icon name={p.icon} className="h-[18px] w-[18px]" />
                     </span>
                     <span>
                       <span className="block text-xs font-semibold leading-snug text-charcoal sm:text-sm">{p.title}</span>
@@ -502,7 +500,7 @@ export default function GiftFinder({
                   <button type="button" onClick={startOver} className="rounded-full px-3.5 py-1.5 text-sm text-ivory/75 hover:bg-white/10 hover:text-ivory">
                     Someone else
                   </button>
-                  <a href="#refine-box" className="rounded-full px-3.5 py-1.5 text-sm text-gold hover:bg-white/10">
+                  <a href="#refine-box" className="rounded-full px-3.5 py-1.5 text-sm text-[#e6cd96] hover:bg-white/10">
                     Not quite right? ↓
                   </a>
                 </div>
@@ -567,8 +565,8 @@ export default function GiftFinder({
               </div>
 
               {(cats.length > 1 || ideas.length > 1) && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white/80 p-2 ring-1 ring-line">
-                  <div role="group" aria-label="Filter by kind of gift" className="flex flex-wrap gap-1">
+                <div className="card flex items-center gap-2 p-1.5">
+                  <div role="group" aria-label="Filter by kind of gift" className="flex min-w-0 flex-1 gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_88%,transparent)] [scrollbar-width:none] sm:[mask-image:none]">
                     {[["all", ideas.length] as [string, number], ...cats].map(([c, n]) => {
                       const st = styleFor(c);
                       return (
@@ -577,27 +575,28 @@ export default function GiftFinder({
                           type="button"
                           aria-pressed={activeFilter === c}
                           onClick={() => setFilter(c)}
-                          className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                             activeFilter === c ? "bg-forest text-ivory" : "text-charcoal hover:bg-forest/5"
                           }`}
                         >
-                          {c !== "all" && <span aria-hidden>{st.emoji}</span>}
+                          {c !== "all" && <span aria-hidden className={`h-2 w-2 rounded-full ${st.dot}`} />}
                           {c === "all" ? "All" : st.label}
                           <span className={activeFilter === c ? "text-ivory/80" : "text-muted"}>{n}</span>
                         </button>
                       );
                     })}
                   </div>
-                  <label className="flex items-center gap-2 pr-1 text-xs text-muted">
-                    Sort
+                  <label className="flex shrink-0 items-center gap-2 border-l border-line pl-2 text-xs text-muted">
+                    <span className="hidden sm:inline">Sort</span>
                     <select
+                      aria-label="Sort ideas"
                       value={sort}
                       onChange={(e) => setSort(e.target.value as Sort)}
                       className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-charcoal focus:border-forest focus:outline-none"
                     >
                       <option value="match">Best match</option>
-                      <option value="low">Price: low to high</option>
-                      <option value="high">Price: high to low</option>
+                      <option value="low">Lowest price</option>
+                      <option value="high">Highest price</option>
                     </select>
                   </label>
                 </div>

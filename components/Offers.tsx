@@ -2,6 +2,7 @@
 
 import type { Offer, OffersResponse } from "@/lib/types";
 import { usePhotoCheck } from "./PhotoCheck";
+import Icon from "./Icon";
 
 export type OfferState =
   | { status: "loading" }
@@ -304,8 +305,8 @@ function Thumb({ src, size }: { src?: string; size: string }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt="" className={`${size} shrink-0 rounded-lg bg-white object-contain ring-1 ring-line`} loading="lazy" />
   ) : (
-    <div className={`${size} grid shrink-0 place-items-center rounded-lg bg-ivory text-lg ring-1 ring-line`} aria-hidden>
-      🛍️
+    <div className={`${size} grid shrink-0 place-items-center rounded-lg bg-ivory text-muted/70 ring-1 ring-line`} aria-hidden>
+      <Icon name="bag" className="h-1/3 w-1/3 min-h-4 min-w-4" />
     </div>
   );
 }
