@@ -9,13 +9,13 @@ import SimilarStrip from "./SimilarStrip";
 
 /** Popular gifts to price-check: a browsable start, like a shop's "trending" row. */
 const POPULAR = [
-  { icon: "📚", name: "Kindle Paperwhite" },
-  { icon: "🥤", name: "Stanley Quencher 40 oz" },
+  { icon: "☕", name: "Bodum French press" },
+  { icon: "🌱", name: "Fiskars garden tool set" },
   { icon: "💐", name: "LEGO Botanical Bouquet" },
-  { icon: "🎧", name: "Apple AirPods Pro 2" },
+  { icon: "📚", name: "Kindle Paperwhite" },
   { icon: "🕯️", name: "Yankee Candle large jar" },
   { icon: "🧣", name: "Cashmere scarf" },
-  { icon: "☕", name: "Ember Mug 2" },
+  { icon: "🛋️", name: "Sunbeam heated throw" },
   { icon: "🎲", name: "Catan board game" },
 ];
 const BUDGETS: { label: string; max: number }[] = [

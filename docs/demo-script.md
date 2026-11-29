@@ -5,14 +5,14 @@ offers are cached (6 h) and SerpApi quota isn't spent live. A phone is handy to 
 
 ## Morning of the fair (10 min)
 - [ ] Open https://giftwise-fawn.vercel.app in a clean browser window, about 1280 px wide; zoom 110% for the room.
-- [ ] Run the demo once end to end (Mom · $50 · gardening/mystery/cold → Compare on 1–2 ideas → Kindle). This warms the
+- [ ] Run the demo once end to end (Mom · $50 · gardening/mystery/cold → Compare on 1–2 ideas → Bodum French press). This warms the
       price cache and confirms OpenAI and SerpApi both answer.
 - [ ] Then open the Gift list and **Clear list**, so the badge starts at 0.
-- [ ] Have `docs/fair/demo-backup.webm` open in another tab (90 s, recorded on the live site on Nov 28, with the photo check and similar products). If Wi-Fi fails,
+- [ ] Have `docs/fair/demo-backup.webm` open in another tab (about 100 s, recorded on the live site on Nov 29 with the new layout: shortcuts, photo check, sort, header search, Back). If Wi-Fi fails,
       play it and narrate the same script.
 - [ ] Print or show `docs/fair/giftwise-qr.png` so visitors can try it on their phones.
 - [ ] Check SerpApi searches left this month (dashboard; free plan is 250/month, 205 left on Nov 29). Under ~15 → skip
-      the Kindle step live. Each "Compare prices" or search uses 1 (repeats within 6 h are cached and free).
+      the French press step live. Each "Compare prices" or search uses 1 (repeats within 6 h are cached and free).
 
 ## 0:00 The problem (15 s)
 "Holiday shoppers ask two things: *what should I buy?* and *where should I buy it?* AI gift lists sound great but
@@ -32,8 +32,10 @@ make things up. GiftWise's focus is AI you can check."
    price across 5 stores today"** verdict. "Not price history. We don't have it, so we don't invent it."
 6. Point at a **Resale / used** label, then tap **🔍 AI photo check** on the best price: "The AI looks at the store's
    photo and tells you if it's really the thing, and what to check before buying."
-7. Type **Kindle Paperwhite** in the top search bar (or Compare prices → Popular → Kindle Paperwhite): straight to
-   prices, same rules. Scroll to **Similar
+7. Type **Bodum French press** in the top search bar (or Compare prices → Popular): straight to prices, same rules:
+   4 stores with the same item, the Depop listing labelled **Resale / used** and kept out of the best price, and other
+   Bodum models kept apart as "another version". (Not Kindle/Stanley/AirPods: Google's free results rarely include
+   the brand's own listing, so they land on alternatives.) Scroll to **Similar
    products**: "Cheaper, upgrade, other brand, different take. And if a search finds nothing, you land here instead of a
    dead end."
 
@@ -52,5 +54,5 @@ remembers who's done." (Clear the list before the fair so the badge starts at 0.
 - Slow ideas (about 8–12 s, because of the extra check) → talk through the loading line: "it's checking every reason."
 
 ## What to cut if short on time
-Skip step 4 (tag editing), the Kindle part of step 7 (open ✦ Similar on an idea card instead: no new search), and the
+Skip step 4 (tag editing), the French press part of step 7 (open ✦ Similar on an idea card instead: no new search), and the
 budget bar. The core is steps 1–3, 5, 6 and the eval line.

@@ -1,3 +1,21 @@
+# Follow-up: brand guard on offer matching (November 29, 2026)
+
+Found while picking a demo product: for "Stanley Quencher 40 oz", the match check called an **RTIC** tumbler the same
+product, so it became the "best price". Fix in `lib/matchOffers.ts`: a listing labelled "same" or "another version"
+must share a brand, model, or product word with what was asked for (allowing endings: garden ~ gardening), or it
+drops to "alternative". 9/9 hand cases pass (RTIC vs Stanley → alternative; "Fiskars Garden Tool Set" for "gardening
+tool set" → still same). Re-ran `eval-v2.mjs --offers` (8 searches):
+
+| Metric | Before (Nov 28) | After the guard |
+| --- | --- | --- |
+| Top idea has a new, same-item best price | 6/8 | 7/8 |
+| Same-item listings the judge agrees are the item | 86% | 96% |
+| Reasons judged unsupported | 3/40 (8%) | 5/40 (13%), within the 8–15% run-to-run range |
+| Within budget / ≥ 3 categories / same-type repeats / uncovered interests | 40/40 · 8/8 · 0 · 0 | 40/40 · 8/8 · 0 · 0 |
+
+Also learned: Google Shopping's free "light" results often leave out a brand's own listing (Stanley, YETI, Ember, and
+Kindle all came back with alternatives only), so the demo uses "Bodum French press", which returns the item at 4 stores.
+
 # v3 features eval: similar products and AI photo check (November 28, 2026, night)
 
 Script: `node scripts/eval-v3.mjs http://localhost:3000 --offers=<saved /api/offers response>` (no new SerpApi searches:
