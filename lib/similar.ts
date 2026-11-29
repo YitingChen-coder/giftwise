@@ -42,7 +42,7 @@ const jsonSchema = {
 
 const SYSTEM = `You suggest products similar to one a gift shopper is looking at, for U.S. shoppers.
 Return exactly 4 items, one per angle, in this order: cheaper, upgrade, other brand, different take.
-- cheaper: does the same job for noticeably less.
+- cheaper: does the same job for noticeably less than the original costs.
 - upgrade: a better version, still within the price limit.
 - other brand: a close equivalent from a different brand.
 - different take: a different product that meets the same need.
@@ -51,7 +51,7 @@ Every estPrice must be at or below the price limit. The note compares products o
 
 let client: OpenAI | null = null;
 
-export async function findSimilar(input: { name: string; maxPrice: number }): Promise<SimilarItem[]> {
+export async function findSimilar(input: { name: string; maxPrice: number; refPrice?: number }): Promise<SimilarItem[]> {
   if (!process.env.OPENAI_API_KEY) throw new Error("MISSING_OPENAI_KEY");
   client ??= new OpenAI();
   const res = await client.chat.completions.create({
@@ -60,13 +60,21 @@ export async function findSimilar(input: { name: string; maxPrice: number }): Pr
     max_completion_tokens: 500,
     messages: [
       { role: "system", content: SYSTEM },
-      { role: "user", content: `Original: ${input.name}\nPrice limit: $${input.maxPrice}` },
+      {
+        role: "user",
+        content: `Original: ${input.name}${input.refPrice ? `\nOriginal costs about: $${input.refPrice}` : ""}\nPrice limit: $${input.maxPrice}`,
+      },
     ],
     response_format: { type: "json_schema", json_schema: { name: "similar_products", strict: true, schema: jsonSchema } },
   });
   const parsed = Schema.parse(JSON.parse(res.choices[0]?.message?.content ?? ""));
   const original = input.name.trim().toLowerCase();
-  return parsed.items
-    .filter((i) => i.estPrice > 0 && i.estPrice <= input.maxPrice && i.name.trim().toLowerCase() !== original)
-    .slice(0, 4);
+  const ref = input.refPrice;
+  return (
+    parsed.items
+      .filter((i) => i.estPrice > 0 && i.estPrice <= input.maxPrice && i.name.trim().toLowerCase() !== original)
+      // "Cheaper" has to be cheaper: at least 5% under what the original costs, when we know that.
+      .filter((i) => !(ref && i.angle === "cheaper" && i.estPrice > ref * 0.95))
+      .slice(0, 4)
+  );
 }

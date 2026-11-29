@@ -6,6 +6,7 @@ import { BUSY_MESSAGE, clientIp, globalModelBudget, rateLimit } from "@/lib/rate
 const Body = z.object({
   name: z.string().trim().min(2).max(160),
   maxPrice: z.number().min(5).max(2000),
+  refPrice: z.number().positive().max(100000).optional(),
 });
 
 export async function POST(req: Request) {

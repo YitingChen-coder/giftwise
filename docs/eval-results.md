@@ -14,6 +14,21 @@ yes**; with an unrelated idea ("heated throw blanket") **6/6 said no**. Every de
 long cuffs, leather palm). Limit: this shows it won't call an unrelated item a match. It doesn't yet test near misses
 (gloves vs. a gardening tool set).
 
+**Follow-up, same night.** Reading the suggestions also showed a "cheaper" item that wasn't cheaper (Book of the Month,
+$49.99, for a $50 budget). Fix: the app now sends what the original costs (the real best price once compared, else the
+AI estimate), and the server drops any "cheaper" item that isn't at least 5% under it. The photo check also got a
+near-miss test (same hobby, different product).
+
+| Metric | First run | After the fix |
+| --- | --- | --- |
+| "Cheaper" suggestions that aren't cheaper than the original | not measured (1 seen live) | **0 / 8** |
+| Suggestions over the price limit / repeating the original | 0 / 0 | 0 / 0 |
+| Sets with all four angles | 8/8 | 7/8 ("Film camera" kept 2 of 4 after the price rules) |
+| Photo check, near miss: glove photos asked as "gardening tool set" | not tested | **6/6 said no** |
+
+Still wrong sometimes: the AI's price *estimates* for unfamiliar products (ChiliPad again, at ~$50). Rules can only
+check the estimate against itself, so the real check stays the same: "Compare prices" before buying.
+
 # Follow-up: same-type duplicates (November 28, 2026, evening)
 
 A real run on the live site returned both "Cozy blanket" and "Heated throw blanket" for one person. The prompt said

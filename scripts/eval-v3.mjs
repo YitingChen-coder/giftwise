@@ -15,15 +15,16 @@ const post = async (path, body) => {
   return { status: r.status, data: await r.json() };
 };
 
+// [original, price limit, what the original typically costs (passed as refPrice, as the app does)]
 const originals = [
-  ["Heated throw blanket", 50],
-  ["Kindle Paperwhite", 2000],
-  ["Gardening tool set", 40],
-  ["Pour-over coffee kit", 15],
-  ["LEGO Botanical Bouquet", 100],
-  ["Film camera", 150],
-  ["Mystery novel box set", 50],
-  ["Grill thermometer", 100],
+  ["Heated throw blanket", 50, 45],
+  ["Kindle Paperwhite", 2000, 160],
+  ["Gardening tool set", 40, 30],
+  ["Pour-over coffee kit", 15, 14],
+  ["LEGO Botanical Bouquet", 100, 60],
+  ["Film camera", 150, 120],
+  ["Mystery novel box set", 50, 40],
+  ["Grill thermometer", 100, 60],
 ];
 const ANGLES = ["cheaper", "upgrade", "other brand", "different take"];
 let ok = 0;
@@ -31,9 +32,10 @@ let items = 0;
 let over = 0;
 let repeats = 0;
 let angleSets = 0;
+let notCheaper = 0;
 const rows = [];
-for (const [name, maxPrice] of originals) {
-  const { status, data } = await post("/api/similar", { name, maxPrice });
+for (const [name, maxPrice, refPrice] of originals) {
+  const { status, data } = await post("/api/similar", { name, maxPrice, refPrice });
   if (status !== 200) {
     rows.push({ original: name, error: data.error });
     continue;
@@ -42,6 +44,7 @@ for (const [name, maxPrice] of originals) {
   items += data.items.length;
   over += data.items.filter((i) => i.estPrice > maxPrice).length;
   repeats += data.items.filter((i) => i.name.toLowerCase() === name.toLowerCase()).length;
+  notCheaper += data.items.filter((i) => i.angle === "cheaper" && i.estPrice >= refPrice).length;
   const allAngles = ANGLES.every((a) => data.items.some((i) => i.angle === a));
   angleSets += allAngles ? 1 : 0;
   rows.push({
@@ -54,30 +57,45 @@ for (const [name, maxPrice] of originals) {
 }
 console.table(rows);
 console.log(
-  `Similar: ${ok}/${originals.length} answered, ${items} items, ${over} over the limit, ${repeats} repeating the original, ${angleSets}/${ok} sets with all 4 angles`,
+  `Similar: ${ok}/${originals.length} answered, ${items} items, ${over} over the limit, ${repeats} repeating the original, ${notCheaper} "cheaper" items not cheaper, ${angleSets}/${ok} sets with all 4 angles`,
 );
 
 if (offersFile) {
   const saved = JSON.parse(readFileSync(offersFile, "utf8"));
   const right = saved.query ?? "gardening gloves";
   const wrong = "heated throw blanket";
+  // Near miss: same hobby, different product. A good check says "no" (or at most "partly").
+  const near = process.env.NEAR_MISS || "gardening tool set";
   const listings = saved.offers.filter((o) => o.thumbnail).slice(0, 6);
   let rightOk = 0;
   let wrongOk = 0;
+  let nearNo = 0;
+  let nearPartly = 0;
   let errors = 0;
   const prow = [];
   for (const o of listings) {
-    const a = await post("/api/inspect", { image: o.thumbnail, title: o.title.slice(0, 200), idea: right });
-    const b = await post("/api/inspect", { image: o.thumbnail, title: o.title.slice(0, 200), idea: wrong });
-    if (a.status !== 200 || b.status !== 200) {
+    const ask = (idea) => post("/api/inspect", { image: o.thumbnail, title: o.title.slice(0, 200), idea });
+    const [a, b, c] = [await ask(right), await ask(wrong), await ask(near)];
+    if (a.status !== 200 || b.status !== 200 || c.status !== 200) {
       errors++;
-      prow.push({ listing: o.title.slice(0, 50), error: a.data.error || b.data.error });
+      prow.push({ listing: o.title.slice(0, 50), error: a.data.error || b.data.error || c.data.error });
       continue;
     }
     rightOk += a.data.match !== "no" ? 1 : 0;
     wrongOk += b.data.match === "no" ? 1 : 0;
-    prow.push({ listing: o.title.slice(0, 50), [`as "${right}"`]: a.data.match, [`as "${wrong}"`]: b.data.match, sees: a.data.what.slice(0, 70) });
+    nearNo += c.data.match === "no" ? 1 : 0;
+    nearPartly += c.data.match === "partly" ? 1 : 0;
+    prow.push({
+      listing: o.title.slice(0, 44),
+      [`"${right}"`]: a.data.match,
+      [`"${wrong}"`]: b.data.match,
+      [`"${near}"`]: c.data.match,
+      sees: a.data.what.slice(0, 60),
+    });
   }
+  const n = listings.length - errors;
   console.table(prow);
-  console.log(`Photo check: right idea accepted ${rightOk}/${listings.length - errors}, wrong idea rejected ${wrongOk}/${listings.length - errors}, errors ${errors}`);
+  console.log(
+    `Photo check: right idea accepted ${rightOk}/${n}; unrelated idea rejected ${wrongOk}/${n}; near miss "${near}": no ${nearNo}, partly ${nearPartly}, yes ${n - nearNo - nearPartly}; errors ${errors}`,
+  );
 }

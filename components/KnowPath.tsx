@@ -142,6 +142,7 @@ export default function KnowPath() {
           key={`${searched.q}|${searched.max}`}
           name={searched.q}
           maxPrice={searched.max}
+          refPrice={best?.price}
           title={state.data.offers.length ? "Similar products" : "No exact match. Try one of these"}
           subtitle={
             state.data.offers.length

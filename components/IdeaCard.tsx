@@ -133,6 +133,7 @@ export default function IdeaCard({
           <SimilarStrip
             name={idea.name}
             maxPrice={prefs.budget}
+            refPrice={best?.price ?? idea.estPrice}
             onClose={() => setSimilar(false)}
             pickLabel="Add & compare"
             onPick={(item) => {

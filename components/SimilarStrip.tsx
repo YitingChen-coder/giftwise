@@ -15,6 +15,7 @@ const ANGLE: Record<SimilarItem["angle"], { icon: string; label: string; cls: st
 export default function SimilarStrip({
   name,
   maxPrice,
+  refPrice,
   title,
   subtitle,
   pickLabel = "Compare prices",
@@ -23,6 +24,8 @@ export default function SimilarStrip({
 }: {
   name: string;
   maxPrice: number;
+  /** What the original costs (real best price, else the AI estimate), so "cheaper" really is cheaper. */
+  refPrice?: number;
   title?: string;
   subtitle?: string;
   pickLabel?: string;
@@ -39,7 +42,7 @@ export default function SimilarStrip({
       const res = await fetch("/api/similar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, maxPrice }),
+        body: JSON.stringify({ name, maxPrice, refPrice: refPrice ? Math.round(refPrice * 100) / 100 : undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Couldn't find similar products.");
@@ -47,7 +50,7 @@ export default function SimilarStrip({
     } catch (e) {
       setState({ status: "error", message: e instanceof Error ? e.message : "Couldn't find similar products." });
     }
-  }, [name, maxPrice]);
+  }, [name, maxPrice, refPrice]);
 
   useEffect(() => {
     load();

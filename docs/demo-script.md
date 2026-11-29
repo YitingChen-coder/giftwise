@@ -27,13 +27,15 @@ make things up. GiftWise's focus is AI you can check."
 ## 1:30 Where to buy: honest prices (60 s)
 5. **Compare prices** on a gardening idea: the best-price card first, then the **"Good price: 14% below the typical
    price across 5 stores today"** verdict. "Not price history. We don't have it, so we don't invent it."
-6. Point at a **Resale / used** label and **Worth a look instead**: "Only the same product, new, can be the best price."
-7. Switch to **I know what I want** → tap "Kindle Paperwhite": straight to prices, same rules.
+6. Point at a **Resale / used** label, then tap **🔍 AI photo check** on the best price: "The AI looks at the store's
+   photo and tells you if it's really the thing, and what to check before buying."
+7. Switch to **I know what I want** → tap "Kindle Paperwhite": straight to prices, same rules. Scroll to **Similar
+   products**: "Cheaper, upgrade, other brand, different take. And if a search finds nothing, you land here instead of a
+   dead end."
 
-## 2:30 Evidence (20 s)
-"I measure this. An independent gpt-4o judge found unsupported claims in 15% of reasons. After the fixes the eval
-pointed to, it's 8%. Interests are never dropped on refine, and 86% of 'same product' listings are judged correct."
-(`docs/eval-results.md`)
+## 2:30 Evidence (15 s)
+"I measure this. An independent gpt-4o judge found unsupported claims in 15% of reasons; after the fixes it's 8%.
+The photo check said 'no' to 6 of 6 near misses, gloves asked as a tool set." (`docs/eval-results.md`)
 
 ## 2:45 Close: the gift list (15 s)
 "Card note" on the compared card → Warm → **♡ Save with this gift**. Open **Gift list** in the top bar: the gift with
@@ -46,4 +48,5 @@ remembers who's done." (Clear the list before the fair so the badge starts at 0.
 - Slow ideas (about 8–12 s, because of the extra check) → talk through the loading line: "it's checking every reason."
 
 ## What to cut if short on time
-Skip step 4 (tag editing), step 7 (Kindle), and the budget bar. The core is steps 1–3, 5 and the eval line.
+Skip step 4 (tag editing), the Kindle part of step 7 (open ✦ Similar on an idea card instead: no new search), and the
+budget bar. The core is steps 1–3, 5, 6 and the eval line.
