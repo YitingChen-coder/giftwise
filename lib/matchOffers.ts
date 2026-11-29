@@ -65,8 +65,10 @@ export async function labelOffers(target: string, titles: string[]): Promise<Tie
     let seen = 0;
     for (const l of parsed.labels) {
       if (l.index < 0 || l.index >= titles.length) continue;
-      // Guard: "another version" must share a brand or model word with what was asked for.
-      out[l.index] = l.tier === "line" && !sharesNameWord(target, titles[l.index]) ? "alternative" : l.tier;
+      // Guard: "the same thing" and "another version" must share a brand, model, or product word with what was asked
+      // for. Catches e.g. an RTIC tumbler labelled the same product as a "Stanley Quencher 40 oz".
+      const strict = l.tier === "same" || l.tier === "line";
+      out[l.index] = strict && !sharesNameWord(target, titles[l.index]) ? "alternative" : l.tier;
       seen++;
     }
     if (seen < Math.ceil(titles.length / 2)) {
@@ -88,7 +90,10 @@ const nameWords = (t: string) =>
     .split(/[^a-z0-9]+/)
     .filter((w) => w.length > 3 && !GENERIC.has(w));
 
-function sharesNameWord(target: string, title: string): boolean {
-  const t = new Set(nameWords(title));
-  return nameWords(target).some((w) => t.has(w));
+/** Word match that tolerates endings: "garden" ~ "gardening", "blanket" ~ "blankets". */
+const close = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+
+export function sharesNameWord(target: string, title: string): boolean {
+  const t = nameWords(title);
+  return nameWords(target).some((w) => t.some((x) => close(w, x)));
 }

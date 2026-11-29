@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GiftIdea, Preferences, Profile, RecommendResponse } from "@/lib/types";
-import { useGiftList } from "@/lib/giftList";
+import { daysUntilChristmas, useGiftList } from "@/lib/giftList";
 import ProfileCard from "./ProfileCard";
 import Inspire, { type QuizResult, type THEMES } from "./Inspire";
 import IdeaCard from "./IdeaCard";
@@ -84,6 +84,8 @@ export default function GiftFinder({
   const [sort, setSort] = useState<Sort>("match");
   const recipientRef = useRef<HTMLInputElement>(null);
   const showResults = !!prefs && view === "results";
+  const [days, setDays] = useState<number | null>(null);
+  useEffect(() => setDays(daysUntilChristmas()), []);
 
   // Top-bar shortcuts: fill what they set, then point at the first thing still missing.
   useEffect(() => {
@@ -430,6 +432,7 @@ export default function GiftFinder({
             <section aria-labelledby="intro">
               <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-forest ring-1 ring-gold/50">
                 <span className="text-gold">✦</span> Holiday gift finder
+                {days !== null && days <= 60 && <span className="font-medium normal-case tracking-normal text-burgundy">· 🎄 {days === 0 ? "it's Christmas!" : `${days} days to Christmas`}</span>}
               </p>
               <h1 id="intro" className="mt-5 font-display text-[2.6rem] leading-[1.02] tracking-tight text-forest sm:text-6xl">
                 Find a gift they&apos;ll love, <span className="italic text-burgundy">at a price that makes sense.</span>

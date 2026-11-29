@@ -54,4 +54,4 @@ node --env-file=.env.local scripts/eval-v2.mjs http://localhost:3000 --offers --
 - `.claude/settings.json` denies agents read access to `.env*` files.
 - No database in v2 (accounts deferred), so there is no row-level security to set up. When Supabase arrives, RLS goes on for every table.
 - Security pass (v2 and v1): `docs/security-review.md`.
-- OpenAI has a monthly spending limit. SerpApi stays on the free plan (~100 searches/month). Both routes are rate-limited per IP.
+- OpenAI has a monthly spending limit. SerpApi stays on the free plan (250 searches/month). Both routes are rate-limited per IP.

@@ -48,13 +48,14 @@ sometimes came back empty with no pictures, and an AI button to analyze a produc
 | **More pictures, less text.** "Worth a look instead" became photo cards; missing photos show a 🛍️ placeholder instead of an empty box; the best-price photo is bigger; the long pricing note folds into "How we compare prices"; the button now says "Compare prices & photos". Similar products swipe sideways on phones. | (2), (3) | #15 |
 
 Why photos still appear only after "Compare prices": photos come from the store search, and the free SerpApi plan
-allows about 100 searches a month. Searching all 5 ideas up front would use it up in about 20 visits.
+allows 250 searches a month. Searching all 5 ideas up front costs 5 per visit, so about 50 visits a month, and the
+fair alone could use that up.
 
-## 2d. Shop-style navigation, real-looking pictures, more to browse (Nov 29, friend's retest)
-A friend tried the live site and said: (1) the two ways in are good but the layout is rough; borrow from Amazon and
+## 2d. Shop-style navigation, real-looking pictures, more to browse (Nov 29, retest)
+At the retest, the three testers said the v1 problems were basically fixed, then raised new ones: (1) the two ways in are good but the layout is rough; borrow from Amazon and
 other shops; (2) the first card's picture didn't look real, as if picked at random (a 🎨 palette on both a recipe
 book and a plant kit, because the picture came from the category, not the product); (3) not user-friendly: no Back,
-no way to tell where you are; (4) more inspiration and features. They also typed "46" as the recipient, and the
+no way to tell where you are; (4) more inspiration and features. One of them typed "46" as the recipient, and the
 results said "Your 46".
 
 | Change | Answers |

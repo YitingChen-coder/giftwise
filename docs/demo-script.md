@@ -11,25 +11,29 @@ offers are cached (6 h) and SerpApi quota isn't spent live. A phone is handy to 
 - [ ] Have `docs/fair/demo-backup.webm` open in another tab (90 s, recorded on the live site on Nov 28, with the photo check and similar products). If Wi-Fi fails,
       play it and narrate the same script.
 - [ ] Print or show `docs/fair/giftwise-qr.png` so visitors can try it on their phones.
-- [ ] Check SerpApi searches left this month (dashboard). Under ~15 → skip the Kindle step live.
+- [ ] Check SerpApi searches left this month (dashboard; free plan is 250/month, 205 left on Nov 29). Under ~15 → skip
+      the Kindle step live. Each "Compare prices" or search uses 1 (repeats within 6 h are cached and free).
 
 ## 0:00 The problem (15 s)
 "Holiday shoppers ask two things: *what should I buy?* and *where should I buy it?* AI gift lists sound great but
 make things up. GiftWise's focus is AI you can check."
 
 ## 0:15 Find a gift: grounded ideas (75 s)
-1. Help me find a gift → Mom · $50 · "She likes gardening and mystery novels, and she is always cold." → Find gift ideas.
+1. In the green bar tap **For Mom** (fills "Mom") → $50 · "She likes gardening and mystery novels, and she is always
+   cold." → Find gift ideas. "Every product gets its own picture; tap it for the real store photos."
 2. Point at **"✓ Every reason checked against your own words"** and **What we heard** tags.
 3. On a card: **"Based on what you said: 'she is always cold'"**. If a card shows **Reason edited**, open it:
    "The first model wrote something she never told us. A second model caught it and we removed it."
 4. Tap ★ on "mystery novels", × on "gardening" → **Update ideas with these tags**. Ideas change; the tag counts update.
+   Point at the filter/sort bar and the breadcrumb: "Like a shop: filter, sort by price, and Back always works."
 
 ## 1:30 Where to buy: honest prices (60 s)
 5. **Compare prices** on a gardening idea: the best-price card first, then the **"Good price: 14% below the typical
    price across 5 stores today"** verdict. "Not price history. We don't have it, so we don't invent it."
 6. Point at a **Resale / used** label, then tap **🔍 AI photo check** on the best price: "The AI looks at the store's
    photo and tells you if it's really the thing, and what to check before buying."
-7. Switch to **I know what I want** → tap "Kindle Paperwhite": straight to prices, same rules. Scroll to **Similar
+7. Type **Kindle Paperwhite** in the top search bar (or Compare prices → Popular → Kindle Paperwhite): straight to
+   prices, same rules. Scroll to **Similar
    products**: "Cheaper, upgrade, other brand, different take. And if a search finds nothing, you land here instead of a
    dead end."
 

@@ -114,7 +114,7 @@ function Shell() {
               </li>
             ))}
             {days !== null && days <= 60 && (
-              <li className="ml-auto hidden shrink-0 pl-3 text-xs text-gold lg:block">
+              <li className="ml-auto hidden shrink-0 pl-3 text-xs text-gold 2xl:block">
                 🎄 {days === 0 ? "It's Christmas!" : `${days} day${days === 1 ? "" : "s"} to Christmas`}
               </li>
             )}

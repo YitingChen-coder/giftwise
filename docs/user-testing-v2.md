@@ -47,16 +47,23 @@ Completed task 1? yes / partly / no · task 2? yes / partly / no · Time: __ / _
 ---
 
 ## Results
-_Filling in as retests come in (by Nov 30)._
-
-**Friend (not one of the original 3), Nov 29, laptop, live site.** Liked having two clear ways in ("Help me find a
-gift" and "I know what I want"). Stuck or unhappy on: the layout felt rough next to Amazon-style shops; the first
-idea's picture "doesn't look real, like it was picked at random"; no Back button or sense of where they were; wanted
-more inspiration. Typed "46" as the recipient and got "Your 46". All of it changed the same day:
-`docs/v2-changes.md` §2d.
+Retest on the live site, Nov 29, with the same three testers. Overall: all three said the problems they hit in v1
+are basically fixed.
 
 | Tester | v1: stuck on | v2: what happened | Still stuck? |
 | --- | --- | --- | --- |
-| 1 | Wanted more variety and inspiration | | |
-| 2 | Price comparison not obvious | | |
-| 3 | Wanted to browse first; wanted a focused path when decided | | |
+| 1 | Wanted more variety and inspiration | Basically fixed (category tags, Show more, quiz and themes) | No; wanted even more inspiration (below) |
+| 2 | Price comparison not obvious | Basically fixed (best-price card, table, verdict) | No |
+| 3 | Wanted to browse first; wanted a focused path when decided | Basically fixed; liked the two ways in | No |
+
+**New problems they raised (as a group):**
+1. The two ways in are good, but the layout felt rough next to Amazon and other shops.
+2. The first idea's picture "doesn't look real, like it was picked at random" (the same 🎨 on a recipe book and a plant kit).
+3. Not user-friendly enough: no Back button, no sense of where you are.
+4. Could use more inspiration and features.
+5. Bug seen: typing "46" as the recipient gave "Your 46".
+
+All five changed the same day: `docs/v2-changes.md` §2d (header search and category bar, a per-product picture,
+← Back with breadcrumbs and a working browser Back, filter and sort, more gift guides, recipient check). Not
+changed on purpose: real store photos still load on tap, not up front, to keep the free SerpApi plan enough for
+the fair.
