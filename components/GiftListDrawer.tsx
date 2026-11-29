@@ -15,24 +15,43 @@ const STATUS: { key: ListStatus; label: string; icon: string }[] = [
 export default function GiftListDrawer() {
   const list = useGiftList();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const [copied, setCopied] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [days, setDays] = useState<number | null>(null);
 
   useEffect(() => setDays(daysUntilChristmas()), []);
 
+  const { isOpen, setOpen } = list;
   useEffect(() => {
-    if (!list.isOpen) return;
+    if (!isOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && list.setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return setOpen(false);
+      if (e.key !== "Tab" || !panelRef.current) return;
+      // Keep keyboard focus inside the panel while it's open.
+      const f = panelRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], input, [tabindex]:not([tabindex='-1'])");
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      opener?.focus?.();
     };
-  }, [list.isOpen, list]);
+  }, [isOpen, setOpen]);
 
   if (!list.isOpen) return null;
 
@@ -55,6 +74,7 @@ export default function GiftListDrawer() {
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-charcoal/40 backdrop-blur-[2px] animate-[fade_.2s_ease-out]" onClick={() => list.setOpen(false)} aria-hidden />
       <aside
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="list-title"

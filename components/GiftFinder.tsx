@@ -584,7 +584,7 @@ function SkeletonList() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-white px-4 py-3 text-sm text-muted ring-1 ring-line">
         <Spinner />
         {steps.map((s, i) => (
-          <span key={s} className="animate-pulse" style={{ animationDelay: `${i * 300}ms` }}>
+          <span key={s}>
             {s}
             {i < steps.length - 1 ? " →" : "…"}
           </span>

@@ -42,3 +42,17 @@ Before/after screenshots at 390 and 1440 with mocked APIs (no quota used).
 | Nothing to keep | Gift list panel: per-person budget bar, Idea/Bought/Wrapped, notes, copy as text; empty state explains how to start |
 
 Screenshots: `docs/screenshots/redesign/` (before-*/after-*).
+
+### Re-check after the redesign (13 states × 390/1440, mocked APIs)
+States: home, quiz, form error, loading, recommend error, results, editing details, price comparison, price error,
+"show more" error, empty gift list, full gift list, "I know what I want". Each was checked for horizontal overflow, page
+errors, and an axe-core WCAG 2 A/AA scan.
+
+| Found | Fix |
+| --- | --- |
+| Light grey "estimate" and "· 6 stores" text (muted at 70–80% opacity) under 4.5:1 contrast | Full muted color |
+| Loading steps pulsed between light and dark grey, dipping to 2.3:1 | Steady text; the spinner shows progress |
+| Gold "Where to buy" label on cream: 2.3:1 | Burgundy |
+| Gift list panel: Tab could leave the open panel; closing left focus on the page body | Focus stays inside while open; Escape closes and returns focus to the Gift list button |
+
+Result: 0 overflow, 0 axe violations, keyboard checks pass. Production build loaded 12 times with no console errors.

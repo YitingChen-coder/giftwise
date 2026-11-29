@@ -115,7 +115,7 @@ export default function KnowPath() {
         <section aria-labelledby="know-results" className="[&>div:last-child>div]:rounded-b-3xl rounded-3xl bg-paper shadow-sm ring-1 ring-line">
           <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-5 sm:px-6">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold">Where to buy</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-burgundy">Where to buy</p>
               <h2 id="know-results" className="mt-1 font-display text-2xl text-forest">
                 {searched.q}
                 {searched.max < 2000 && <span className="text-burgundy"> · up to ${searched.max}</span>}

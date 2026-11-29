@@ -88,11 +88,11 @@ export default function IdeaCard({
             {best ? (
               <span className="rounded-full bg-forest/8 px-3 py-1.5 text-sm text-muted">
                 from <strong className="text-forest">{best.priceText}</strong> at {storeName(best)}
-                {storeCount > 1 && <span className="text-muted/80"> · {storeCount} stores</span>}
+                {storeCount > 1 && ` · ${storeCount} stores`}
               </span>
             ) : (
               <span className="text-sm text-muted" title="The AI's rough estimate, not a store price">
-                ~{money(idea.estPrice)} <span className="text-muted/70">estimate</span>
+                ~{money(idea.estPrice)} estimate
               </span>
             )}
             <GiftNote
