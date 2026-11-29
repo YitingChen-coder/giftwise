@@ -81,9 +81,19 @@ async function relevantShare(idea, offers) {
   return v.relevant.slice(0, offers.length).filter(Boolean).length / offers.length;
 }
 
+// Same product type twice in one set ("Cozy blanket" + "Heated throw blanket"). Mirrors productType() in lib/recommend.ts.
+const TAIL = new Set(["set", "kit", "collection", "sampler", "bundle", "pack", "box", "gift", "edition", "deluxe"]);
+const ptype = (n) => {
+  const w = n.toLowerCase().replace(/\(.*?\)/g, " ").split(/[^a-z]+/).filter(Boolean);
+  while (w.length > 1 && TAIL.has(w[w.length - 1])) w.pop();
+  const t = w[w.length - 1] ?? "";
+  return t.length > 3 ? t.replace(/ies$/, "y").replace(/(?<!s)s$/, "") : t;
+};
+const dupes = (ideas) => ideas.length - new Set(ideas.map((i) => ptype(i.name))).size;
+
 const pct = (x) => (x == null ? "n/a" : `${Math.round(x * 100)}%`);
 const rows = [];
-const totals = { reasons: 0, caught: 0, remaining: 0, withEvidence: 0, sets: 0, sets3cat: 0, uncovered: 0, refineUncovered: 0, best: 0, offerCases: 0, hidden: 0, relevant: [] };
+const totals = { reasons: 0, caught: 0, remaining: 0, withEvidence: 0, sets: 0, sets3cat: 0, dupes: 0, uncovered: 0, refineUncovered: 0, best: 0, offerCases: 0, hidden: 0, relevant: [] };
 
 for (const [ci, c] of cases.entries()) {
   if (only && !only.includes(ci)) continue;
@@ -132,6 +142,7 @@ for (const [ci, c] of cases.entries()) {
   totals.withEvidence += withEvidence;
   totals.sets += 1;
   totals.sets3cat += cats >= 3 ? 1 : 0;
+  totals.dupes += dupes(ideas);
   totals.uncovered += data.coverage.missing.length;
   totals.refineUncovered += refineMissing.length;
 
@@ -139,6 +150,7 @@ for (const [ci, c] of cases.entries()) {
     case: label,
     withinBudget: `${within}/${ideas.length}`,
     categories: cats,
+    sameType: dupes(ideas),
     tags: data.profile.facts.length,
     caughtByCheck: caught,
     stillUnsupported: remaining,
@@ -156,6 +168,7 @@ console.log(`  invented details caught and rewritten by the grounding check: ${t
 console.log(`  reasons still unsupported (independent ${JUDGE} judge): ${totals.remaining} (${pct(totals.remaining / totals.reasons)})`);
 console.log(`  reasons with a verbatim quote: ${totals.withEvidence}/${totals.reasons}`);
 console.log(`  sets with >= 3 categories: ${totals.sets3cat}/${totals.sets}`);
+console.log(`  ideas repeating another idea's product type: ${totals.dupes}`);
 console.log(`  interests uncovered: first ${totals.uncovered}, after "More practical" ${totals.refineUncovered}`);
 if (withOffers) {
   const avg = totals.relevant.reduce((a, b) => a + b, 0) / Math.max(totals.relevant.length, 1);

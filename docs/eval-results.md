@@ -1,3 +1,26 @@
+# Follow-up: same-type duplicates (November 28, 2026, evening)
+
+A real run on the live site returned both "Cozy blanket" and "Heated throw blanket" for one person. The prompt said
+"distinct" but the model treated two blankets as different ideas.
+
+**Fix:** a prompt rule (no two ideas of the same product type), plus a code check, `sameTypeDupes()` in
+`lib/recommend.ts`: it compares each name's head noun ("Heated throw blanket" → blanket), shares the one existing retry
+with the coverage check, and if a duplicate survives the retry it drops the later one, unless that would leave an
+interest uncovered. The eval now counts same-type repeats.
+
+| Metric (8 cases, no offers) | Before | After |
+| --- | --- | --- |
+| Ideas repeating another idea's product type | 1 in 3 manual runs of the walkthrough case | **0 / 40** |
+| Sets with ≥ 3 categories | 8/8 | 8/8 |
+| Interests uncovered (first / after "More practical") | 0 / 0 | 0 / 0 |
+| Reasons judged unsupported | 3/40 (8%) | 6/40 (15%) in the full run; **2/25 (8%)** on a re-run of the 5 flagged cases |
+
+The unsupported count moves between runs (ideas use temperature 0.7, so each run gets different ideas). The flagged reasons
+in the re-run were borderline ("a mug themed around audiobooks would be fun and practical"; "to keep his Lego sets
+organized"), not invented health or habit details. One known false positive came back: "easier on her knees" was
+removed although the shopper wrote "has bad knees". The check is still stricter than it needs to be: it removes a
+true detail rather than letting a false one through.
+
 # Recommendation eval v2: November 28, 2026
 
 Script: `node --env-file=.env.local scripts/eval-v2.mjs http://localhost:3000 --offers --verbose`

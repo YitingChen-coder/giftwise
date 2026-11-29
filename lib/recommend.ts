@@ -46,6 +46,7 @@ function schemaFor(extractProfile: boolean) {
 const SYSTEM = `You are GiftWise, a thoughtful holiday gift advisor for U.S. shoppers.
 Rules:
 - Suggest exactly 5 distinct gift ideas. Mix categories: use at least 3 different categories across the 5.
+- No two ideas may be the same type of product (not two blankets, two mugs, or two books in different styles). Each idea is a different kind of item.
 - Every estPrice MUST be at or below the budget. Prefer ideas that are realistically purchasable new from major U.S. retailers at that price.
 - Use only what the shopper said. Never invent facts about the recipient (health, body, age, habits, what they own).
 - Across the 5 ideas, use EVERY interest in the profile at least once, unless the shopper removed it.
@@ -150,9 +151,14 @@ export async function recommendGifts(
   const interests = profile.facts.filter((f) => f.kind === "interest" || f.starred).map((f) => f.label);
   let ideas = cleanIdeas(first.parsed.ideas, profile);
   let missing = uncovered(interests, ideas);
+  let dupes = sameTypeDupes(ideas);
   let retried = false;
-  if (missing.length && interests.length <= 6) {
+  if ((missing.length && interests.length <= 6) || dupes.length) {
     retried = true;
+    const problems = [
+      missing.length ? `These interests are missing from your ideas: ${missing.join(", ")}. Replace some ideas so every interest is used at least once.` : "",
+      dupes.length ? `These ideas are the same type of product as another idea: ${dupes.join(", ")}. Replace them with a different kind of item.` : "",
+    ].filter(Boolean);
     try {
       const again = await ask(
         [
@@ -160,20 +166,27 @@ export async function recommendGifts(
           { role: "assistant", content: first.content },
           {
             role: "user",
-            content: `These interests are missing from your ideas: ${missing.join(", ")}. Replace some ideas so every interest is used at least once. Keep all other rules. Profile labels: ${profile.facts.map((f) => f.label).join(", ")}.`,
+            content: `${problems.join(" ")} Keep all other rules. Profile labels: ${profile.facts.map((f) => f.label).join(", ")}.`,
           },
         ],
         extract,
       );
       const retryIdeas = cleanIdeas(again.parsed.ideas, profile);
       const retryMissing = uncovered(interests, retryIdeas);
-      if (retryMissing.length < missing.length) {
+      const retryDupes = sameTypeDupes(retryIdeas);
+      if (retryMissing.length + retryDupes.length < missing.length + dupes.length) {
         ideas = retryIdeas;
         missing = retryMissing;
+        dupes = retryDupes;
       }
     } catch (e) {
       console.error("coverage retry failed:", e instanceof Error ? e.message : e);
     }
+  }
+  // Still two of the same thing? Drop the later one, unless that would leave an interest uncovered.
+  for (const d of dupes) {
+    const without = ideas.filter((i) => i.name !== d);
+    if (uncovered(interests, without).length <= missing.length) ideas = without;
   }
 
   // "Show more": drop anything already shown.
@@ -227,4 +240,29 @@ function cleanIdeas(raw: z.infer<typeof IdeaSchema>[], profile: Profile): GiftId
 function uncovered(interests: string[], ideas: GiftIdea[]): string[] {
   const used = new Set(ideas.flatMap((i) => i.covers ?? []).map(key));
   return interests.filter((l) => !used.has(key(l)));
+}
+
+const TAIL_GENERIC = new Set(["set", "kit", "collection", "sampler", "bundle", "pack", "box", "gift", "edition", "deluxe"]);
+/** The product type of an idea name: its last meaningful word ("Heated throw blanket" -> "blanket"). */
+export function productType(name: string): string {
+  const words = name
+    .toLowerCase()
+    .replace(/\(.*?\)/g, " ")
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+  while (words.length > 1 && TAIL_GENERIC.has(words[words.length - 1])) words.pop();
+  const w = words[words.length - 1] ?? "";
+  return w.length > 3 ? w.replace(/(ies)$/, "y").replace(/(?<!s)s$/, "") : w;
+}
+
+/** Names of ideas whose product type repeats an earlier idea's. */
+export function sameTypeDupes(ideas: { name: string }[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const i of ideas) {
+    const t = productType(i.name);
+    if (t && seen.has(t)) out.push(i.name);
+    else if (t) seen.add(t);
+  }
+  return out;
 }
