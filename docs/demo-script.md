@@ -3,6 +3,16 @@
 **Setup:** laptop on https://giftwise-fawn.vercel.app, window about 1280 px wide. Run each flow once in the morning so
 offers are cached (6 h) and SerpApi quota isn't spent live. A phone is handy to show the mobile layout.
 
+## Morning of the fair (10 min)
+- [ ] Open https://giftwise-fawn.vercel.app in a clean browser window, about 1280 px wide; zoom 110% for the room.
+- [ ] Run the demo once end to end (Mom · $50 · gardening/mystery/cold → Compare on 1–2 ideas → Kindle). This warms the
+      price cache and confirms OpenAI and SerpApi both answer.
+- [ ] Then open the Gift list and **Clear list**, so the badge starts at 0.
+- [ ] Have `docs/fair/demo-backup.webm` open in another tab (78 s, recorded on the live site on Nov 28). If Wi-Fi fails,
+      play it and narrate the same script.
+- [ ] Print or show `docs/fair/giftwise-qr.png` so visitors can try it on their phones.
+- [ ] Check SerpApi searches left this month (dashboard). Under ~15 → skip the Kindle step live.
+
 ## 0:00 The problem (15 s)
 "Holiday shoppers ask two things: *what should I buy?* and *where should I buy it?* AI gift lists sound great but
 make things up. GiftWise's focus is AI you can check."
@@ -31,6 +41,7 @@ its real price and note, Mom's budget bar, tap **Bought**. "From 'who is it for'
 remembers who's done." (Clear the list before the fair so the badge starts at 0.)
 
 ## If something fails live
+- No network → play `docs/fair/demo-backup.webm`.
 - Quota message on prices → "Gift ideas still work; prices are on a free plan." Show the cached flow.
 - Slow ideas (about 8–12 s, because of the extra check) → talk through the loading line: "it's checking every reason."
 

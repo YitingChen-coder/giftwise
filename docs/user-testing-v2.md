@@ -5,6 +5,10 @@ Goal: see whether v2 fixed where each person got stuck in v1. Don't help. Write 
 ## Setup (1 min)
 Open https://giftwise-fawn.vercel.app on *their* device. Say: "I'm testing my app, not you. Please think out loud. I won't help."
 
+## Message to send them (copy and paste)
+> Hi! Thanks again for testing GiftWise last time. I rebuilt it based on what you said. Could you give me 15 minutes
+> before Nov 30 to try the new version? Same as before: you use it, think out loud, and I don't help.
+
 ## Two tasks (read exactly this)
 1. **No idea yet:** "Think of someone you need a gift for but have no idea what to get. Use the site until you find something you'd actually buy, and decide where to buy it."
 2. **Already decided:** "Now think of a specific product you already plan to buy for someone. Use the site to find where to buy it."
@@ -20,7 +24,8 @@ Stop each task when they've chosen, or after 5 minutes.
 1. Was there a moment you weren't sure what to do?
 2. Did you notice "Based on what you said" or "What we heard"? Did it change how much you trusted the ideas?
 3. Did the "good price" line help you decide?
-4. What's the one thing you'd change?
+4. Did you notice ♡ Save or the Gift list? Would you come back to it while shopping?
+5. What's the one thing you'd change?
 
 ## Notes template (one per person)
 
@@ -35,6 +40,7 @@ Stop each task when they've chosen, or after 5 minutes.
 | Compare prices, best price, verdict | | | |
 | I know what I want | | | |
 | Card note | | | |
+| Gift list: save, open, mark bought | | | |
 
 Completed task 1? yes / partly / no · task 2? yes / partly / no · Time: __ / __ min
 
