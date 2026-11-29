@@ -25,12 +25,14 @@ make things up. GiftWise's focus is AI you can check."
 pointed to, it's 8%. Interests are never dropped on refine, and 86% of 'same product' listings are judged correct."
 (`docs/eval-results.md`)
 
-## 2:50 Close (10 s)
-"Card note" on a card → Warm. "From 'who is it for' to 'what do I write in the card'."
+## 2:45 Close: the gift list (15 s)
+"Card note" on the compared card → Warm → **♡ Save with this gift**. Open **Gift list** in the top bar: the gift with
+its real price and note, Mom's budget bar, tap **Bought**. "From 'who is it for' to 'what do I write in the card', and it
+remembers who's done." (Clear the list before the fair so the badge starts at 0.)
 
 ## If something fails live
 - Quota message on prices → "Gift ideas still work; prices are on a free plan." Show the cached flow.
 - Slow ideas (about 8–12 s, because of the extra check) → talk through the loading line: "it's checking every reason."
 
 ## What to cut if short on time
-Skip step 4 (tag editing) and step 7 (Kindle). The core is steps 1–3, 5 and the eval line.
+Skip step 4 (tag editing), step 7 (Kindle), and the budget bar. The core is steps 1–3, 5 and the eval line.
