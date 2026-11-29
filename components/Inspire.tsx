@@ -6,13 +6,20 @@ export type QuizResult = { recipient: string; budget: number; interests: string 
 
 /** Theme tiles: a browsable start for shoppers with no idea yet. Each one prefills the form. */
 export const THEMES = [
-  { icon: "❄", title: "Cozy winter", text: "Loves being cozy at home in winter: warm drinks, soft blankets, slow evenings." },
-  { icon: "✂", title: "For the hobbyist", text: "Has a hobby they put a lot of time into and likes tools or supplies that make it more fun." },
-  { icon: "✈", title: "Experiences, not things", text: "Has enough stuff. Would rather do something memorable than own something new." },
-  { icon: "$", title: "Under $25", text: "A small, thoughtful gift that still feels personal.", budget: 25 },
+  { icon: "☕", tile: "bg-amber-100", title: "Cozy winter", text: "Loves being cozy at home in winter: warm drinks, soft blankets, slow evenings." },
+  { icon: "🧶", tile: "bg-emerald-100", title: "For the hobbyist", text: "Has a hobby they put a lot of time into and likes tools or supplies that make it more fun." },
+  { icon: "🎟️", tile: "bg-violet-100", title: "Experiences, not things", text: "Has enough stuff. Would rather do something memorable than own something new." },
+  { icon: "🎁", tile: "bg-rose-100", title: "Under $25", text: "A small, thoughtful gift that still feels personal.", budget: 25 },
 ] as const;
 
-const RECIPIENTS = ["Partner", "Mom", "Dad", "Friend", "Sibling", "Coworker"];
+const RECIPIENTS = [
+  ["💞", "Partner"],
+  ["👩", "Mom"],
+  ["👨", "Dad"],
+  ["🤝", "Friend"],
+  ["👫", "Sibling"],
+  ["💼", "Coworker"],
+] as const;
 const BUDGETS = [25, 50, 100, 200];
 
 /** Either-or questions. Each answer becomes a plain sentence the AI (and the grounding check) can rely on. */
@@ -41,14 +48,12 @@ export default function Inspire({ onTheme, onQuizDone }: { onTheme: (t: (typeof 
 
   if (step === -1) {
     return (
-      <section aria-labelledby="inspire" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 id="inspire" className="font-display text-2xl text-forest">
-              No idea yet? Start here.
-            </h2>
-            <p className="text-sm text-muted">Take a 30-second quiz, or pick a theme to fill in the form below.</p>
-          </div>
+      <section aria-labelledby="inspire" className="space-y-3">
+        <div>
+          <h2 id="inspire" className="font-display text-2xl text-forest">
+            No idea yet? Start here.
+          </h2>
+          <p className="text-sm text-muted">Take a 30-second quiz, or pick a theme to fill in the form.</p>
         </div>
         <button
           type="button"
@@ -56,16 +61,19 @@ export default function Inspire({ onTheme, onQuizDone }: { onTheme: (t: (typeof 
             setAnswers([]);
             setStep(0);
           }}
-          className="group flex w-full items-center gap-4 rounded-2xl bg-forest p-5 text-left text-ivory shadow-lg shadow-forest/20 transition hover:-translate-y-0.5"
+          className="group relative flex w-full items-center gap-4 overflow-hidden rounded-3xl bg-forest p-5 text-left text-ivory shadow-lg shadow-forest/20 transition hover:-translate-y-0.5 sm:p-6"
         >
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gold text-xl text-forest" aria-hidden>
-            ?
+          <span aria-hidden className="pointer-events-none absolute -right-6 -top-8 text-[7rem] leading-none opacity-10 transition group-hover:rotate-6">
+            🎁
           </span>
-          <span className="flex-1">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold text-2xl" aria-hidden>
+            🤔
+          </span>
+          <span className="relative flex-1">
             <span className="block font-display text-xl">This or that? Gift quiz</span>
             <span className="block text-sm text-ivory/75">5 quick picks about them. We&apos;ll turn your answers into ideas.</span>
           </span>
-          <span aria-hidden className="text-gold transition group-hover:translate-x-1">
+          <span aria-hidden className="relative text-xl text-gold transition group-hover:translate-x-1">
             →
           </span>
         </button>
@@ -75,12 +83,12 @@ export default function Inspire({ onTheme, onQuizDone }: { onTheme: (t: (typeof 
               <button
                 type="button"
                 onClick={() => onTheme(t)}
-                className="flex h-full w-full flex-col items-start gap-1 rounded-xl bg-white p-3.5 text-left ring-1 ring-line transition hover:-translate-y-px hover:ring-forest/50"
+                className="flex h-full w-full flex-col items-start gap-2 rounded-2xl bg-white p-3.5 text-left ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md hover:ring-forest/40"
               >
-                <span aria-hidden className="text-lg text-burgundy">
+                <span aria-hidden className={`grid h-10 w-10 place-items-center rounded-xl text-xl ${t.tile}`}>
                   {t.icon}
                 </span>
-                <span className="text-sm font-semibold text-charcoal">{t.title}</span>
+                <span className="text-sm font-semibold leading-tight text-charcoal">{t.title}</span>
               </button>
             </li>
           ))}
@@ -109,12 +117,17 @@ export default function Inspire({ onTheme, onQuizDone }: { onTheme: (t: (typeof 
       <>
         <h2 className="font-display text-2xl">Who is it for?</h2>
         <div className="flex flex-wrap gap-2">
-          {RECIPIENTS.map((r) => (
-            <button key={r} type="button" onClick={() => {
+          {RECIPIENTS.map(([icon, r]) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => {
                 setWho(r);
                 setStep(1);
-              }} className="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
-              {r}
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20"
+            >
+              <span aria-hidden>{icon}</span> {r}
             </button>
           ))}
         </div>
@@ -191,7 +204,7 @@ export default function Inspire({ onTheme, onQuizDone }: { onTheme: (t: (typeof 
   }
 
   return (
-    <section aria-label="Gift quiz" className="space-y-5 rounded-3xl bg-forest p-5 text-ivory shadow-xl sm:p-8">
+    <section aria-label="Gift quiz" className="space-y-5 rounded-3xl bg-forest p-5 text-ivory shadow-xl animate-[rise_.3s_ease-out] sm:p-8">
       {progress}
       {body}
       {step > 0 && (

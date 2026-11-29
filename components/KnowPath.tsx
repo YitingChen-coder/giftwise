@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { OffersPanel, Spinner, type OfferState } from "./Offers";
+import { OffersPanel, Spinner, isComparable, storeName, type OfferState } from "./Offers";
+import SaveButton from "./SaveButton";
 
 const EXAMPLES = ["Kindle Paperwhite", "Stanley Quencher 40 oz", "LEGO Botanical Bouquet", "Apple AirPods Pro 2"];
 const BUDGETS: { label: string; max: number }[] = [
@@ -34,16 +35,26 @@ export default function KnowPath() {
     }
   }
 
+  const best = state?.status === "done" ? state.data.offers.find(isComparable) : undefined;
+
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="text-center">
+        <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-forest ring-1 ring-gold/50">
+          <span className="text-gold">$</span> Price check
+        </p>
+        <h1 className="mt-4 font-display text-4xl leading-tight tracking-tight text-forest sm:text-5xl">
+          Know the gift? <span className="italic text-burgundy">Pay less for it.</span>
+        </h1>
+        <p className="mx-auto mt-3 max-w-lg text-muted">We check real stores, keep used and look-alike listings out of the comparison, and tell you if today&apos;s best price is actually good.</p>
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           search(product);
         }}
-        className="overflow-hidden rounded-3xl bg-paper shadow-[0_12px_40px_-12px_rgba(22,61,50,0.18)] ring-1 ring-line"
+        className="overflow-hidden rounded-3xl bg-paper shadow-[0_20px_60px_-24px_rgba(22,61,50,0.35)] ring-1 ring-line"
       >
-        <div className="h-1.5 bg-gradient-to-r from-forest via-gold to-burgundy" aria-hidden />
         <div className="space-y-5 p-5 sm:p-8">
           <div>
             <label htmlFor="product" className="font-display text-2xl text-forest">
@@ -101,13 +112,22 @@ export default function KnowPath() {
       </form>
 
       {searched && (
-        <section aria-labelledby="know-results" className="overflow-hidden rounded-2xl bg-paper shadow-sm ring-1 ring-line">
-          <div className="px-5 pt-5 sm:px-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold">Where to buy</p>
-            <h2 id="know-results" className="mt-1 font-display text-2xl text-forest">
-              {searched.q}
-              {searched.max < 2000 && <span className="text-burgundy"> · up to ${searched.max}</span>}
-            </h2>
+        <section aria-labelledby="know-results" className="[&>div:last-child>div]:rounded-b-3xl rounded-3xl bg-paper shadow-sm ring-1 ring-line">
+          <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-5 sm:px-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold">Where to buy</p>
+              <h2 id="know-results" className="mt-1 font-display text-2xl text-forest">
+                {searched.q}
+                {searched.max < 2000 && <span className="text-burgundy"> · up to ${searched.max}</span>}
+              </h2>
+            </div>
+            {best && (
+              <SaveButton
+                key={searched.q}
+                item={{ name: searched.q, price: best.price, priceText: best.priceText, store: storeName(best), link: best.link, thumbnail: best.thumbnail }}
+                size="lg"
+              />
+            )}
           </div>
           <div className="mt-4">
             <OffersPanel state={state} budget={searched.max} onRetry={() => search(searched.q, searched.max)} />

@@ -5,6 +5,7 @@ AI gift ideas for U.S. holiday shoppers, plus live price comparison across retai
 **Core task (v2):** start either way →
 - **Help me find a gift:** take a 5-question quiz, pick a theme, or describe them → 5 ideas within budget, each with "Based on what you said" evidence → edit the "What we heard" tags or refine in plain words → compare real prices.
 - **I know what I want:** type the product → best price across stores, with a "good price?" verdict against today's stores and alternatives kept apart.
+- **Gift list:** ♡ Save any idea or price → a panel grouped by person with budget progress, Idea / Bought / Wrapped status, the card note, and "Copy list". Stored in this browser only.
 
 - Live app: https://giftwise-fawn.vercel.app
 - Proposal: https://giftwise-project-proposal.vercel.app · v2 plan: https://giftwise-project-proposal.vercel.app/v2.html

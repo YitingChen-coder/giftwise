@@ -26,13 +26,23 @@ Each change links to a problem a tester hit, something I saw in my own walkthrou
 | **Variety:** a category on each idea (at least 3 per set) and "Show 5 more ideas". | Tester 1: "the variety could be richer." | #7 |
 | **AI card note** in warm / funny / short tones, from the same tags and with no invented memories. | Finishes the journey from "who is it for" to "what do I write in the card". | #14 |
 
+## 2b. Redesign and a gift list (Nov 28, after my own review)
+Looking at the finished v2 as a whole, it still read as one long, narrow form that did one thing. So:
+
+| Change | Why | Issue |
+| --- | --- | --- |
+| **Gift list** (the shortlist, grown up). ♡ Save on any idea or any price check. A side panel groups saved gifts by person, shows planned spend against each person's budget (and warns when the gifts together go over), tracks each gift as Idea → Bought → Wrapped, keeps the card note with the gift, and copies the whole list as text. Comparing prices on a saved idea updates its real price. Saved in this browser only. | The plan's stretch goal #8. Holiday shopping is several people and several days, and nothing in v1 or v2 survived a page reload. | #8 |
+| **Layout uses the screen.** Laptop: hero beside the form; results with a sticky "Shopping for" sidebar (details, check, tags) beside the ideas. The two ways in moved to the top bar, so the home page has one clear action. | At 1440 px everything sat in a 768 px column; after the first search the form still pushed the results down. | #8 |
+| **Idea cards with a face.** Each category has its own color and emoji; once prices load, the product photo replaces the emoji. Save, compare, and card note sit on every card. | Cards were text-only and looked alike, which hid the variety the AI now produces. | #8 |
+| **After the first search, the form folds into a summary** ("Your mom · up to $50 · Christmas · Edit details"). | Less scrolling between changing details and reading ideas. | #8 |
+
 ## 3. Evidence it works (`docs/eval-results.md`)
 - Reasons with a claim the shopper never made, judged by an independent gpt-4o: **15% → 8%** after the fixes the eval prompted. 22 invented details were caught and rewritten before shoppers saw them.
 - 40/40 reasons show a verbatim quote. 8/8 idea sets cover at least 3 categories. 0 interests dropped after "More practical".
 - Offers: 86% of "same product" listings judged correct by the judge, and 23 irrelevant listings hidden.
 
 ## 4. Not in v2, on purpose
-- **Accounts, saved lists, Supabase:** no tester asked for an account, and it adds real security work. Deferred until after Dec 1 (#8, the shortlist, is the lighter first step).
+- **Accounts, synced lists, Supabase:** no tester asked for an account, and it adds real security work. The gift list stays on the device for now; syncing it is the first reason to add accounts after Dec 1.
 - **Price history:** still no free, permitted source. Once a database exists, GiftWise will record the prices it observes itself.
 
 ## 5. Security and cost

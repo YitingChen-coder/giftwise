@@ -24,3 +24,21 @@ empty results were triggered with mocked API responses, so no quota was used.
   hidden listings, edit reason) are text-weight links.
 - In the price panel, the answer comes first (best price + verdict), then the evidence (table), then caveats (footnote).
 - Burgundy is used only for primary actions and warnings; forest for selection and success; gold for "best".
+
+
+## Redesign pass (Nov 28, evening)
+
+After the review above, I judged the page by eye instead of by state: it looked plain, and it read as one form.
+Before/after screenshots at 390 and 1440 with mocked APIs (no quota used).
+
+| Problem (before) | Change (after) |
+| --- | --- |
+| 1440 px: a 768 px column with empty sides; 6 stacked boxes of equal weight on the home page | Two columns: hero + quiz/themes beside the form. Mode switch moved to the top bar. |
+| Results stayed below the full form; the form pushed ideas down | Form folds into a "Shopping for" card with Edit details; on laptops it sits in a sticky sidebar with the AI check and tags |
+| Text-only cards that all looked the same | Category color + emoji tile (product photo once prices load), category label, Save on every card |
+| Small glyph icons (✿ ☕ ☺ ✉) read as broken characters | Emoji for people, themes, and categories |
+| Phone: the 3 promise cards pushed the form far down | Promises collapse to 3 short titles on phones |
+| Phone: card icon column squeezed titles to 2 words per line | Icon, title, and Save share one row; body text runs full width |
+| Nothing to keep | Gift list panel: per-person budget bar, Idea/Bought/Wrapped, notes, copy as text; empty state explains how to start |
+
+Screenshots: `docs/screenshots/redesign/` (before-*/after-*).
