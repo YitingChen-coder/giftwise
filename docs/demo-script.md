@@ -8,9 +8,12 @@ offers are cached (6 h) and SerpApi quota isn't spent live. A phone is handy to 
 - [ ] Run the demo once end to end (Mom · $50 · gardening/mystery/cold → Compare on 1–2 ideas → Bodum French press). This warms the
       price cache and confirms OpenAI and SerpApi both answer.
 - [ ] Then open the Gift list and **Clear list**, so the badge starts at 0.
-- [ ] Have `docs/fair/demo-backup.webm` open in another tab (about 100 s, recorded on the live site on Nov 30, starting on the landing page: shortcuts, photo check, sort, header search, Back). If Wi-Fi fails,
+- [ ] Have `docs/fair/demo-backup.webm` open in another tab (about 105 s, recorded on the live site on Nov 30: landing page, filters, the AI checking real stores: shortcuts, photo check, sort, header search, Back). If Wi-Fi fails,
       play it and narrate the same script.
 - [ ] Print or show `docs/fair/giftwise-qr.png` so visitors can try it on their phones.
+- [ ] Store results change day to day (Nov 29: Bodum at 4 stores; Nov 30: 1). In the morning run, if Bodum shows no
+      best price or only 1 store, use the first of these that shows 3+ stores: "Fiskars garden tool set", "gardening
+      gloves", "heated throw blanket". Similar products now spend up to 2 searches (the AI checks real stores).
 - [ ] Check SerpApi searches left this month (dashboard; free plan is 250/month, 205 left on Nov 29). Under ~15 → skip
       the French press step live. Each "Compare prices" or search uses 1 (repeats within 6 h are cached and free).
 
