@@ -43,18 +43,35 @@ Judge from the listing title only. When unsure between same and alternative, cho
 
 let client: OpenAI | null = null;
 
-export async function labelOffers(target: string, titles: string[]): Promise<Tier[] | null> {
+/** Listings per model call. With 30+ listings in one call the model stopped after 8, so we label in batches. */
+const BATCH = 12;
+
+/**
+ * Labels every listing. Batches run in parallel; a batch that fails leaves its listings undefined, so the caller falls
+ * back to the word rule for just those. Returns null only when no batch worked.
+ */
+export async function labelOffers(target: string, titles: string[]): Promise<(Tier | undefined)[] | null> {
   if (!titles.length) return null;
   if (!process.env.OPENAI_API_KEY) {
     console.error("labelOffers: no OpenAI key");
     return null;
   }
   client ??= new OpenAI();
+  const batches: string[][] = [];
+  for (let i = 0; i < titles.length; i += BATCH) batches.push(titles.slice(i, i + BATCH));
+  const results = await Promise.all(batches.map((b) => labelBatch(target, b)));
+  if (results.every((r) => r === null)) return null;
+  return results.flatMap((r, i) => r ?? batches[i].map(() => undefined));
+}
+
+export const LABEL_CALLS_MAX = 3; // 36 listings / 12 per call: for the cost budget
+
+async function labelBatch(target: string, titles: string[]): Promise<Tier[] | null> {
   try {
-    const res = await client.chat.completions.create({
+    const res = await client!.chat.completions.create({
       model: process.env.OPENAI_MODEL || "gpt-4o-mini",
       temperature: 0,
-      max_completion_tokens: 1400,
+      max_completion_tokens: 600,
       messages: [
         { role: "system", content: SYSTEM },
         { role: "user", content: `Looking for: ${target}\n\nListings:\n${titles.map((t, i) => `${i}. ${t.slice(0, 160)}`).join("\n")}` },
@@ -66,12 +83,7 @@ export async function labelOffers(target: string, titles: string[]): Promise<Tie
     let seen = 0;
     for (const l of parsed.labels) {
       if (l.index < 0 || l.index >= titles.length) continue;
-      // Guard: "the same thing" and "another version" must share a brand, model, or product word with what was asked
-      // for. Catches e.g. an RTIC tumbler labelled the same product as a "Stanley Quencher 40 oz".
-      const strict = l.tier === "same" || l.tier === "line";
-      out[l.index] = strict && !sharesNameWord(target, titles[l.index]) ? "alternative" : l.tier;
-      // Guard: a listing that names another size than the one asked for ("8 cup" when "3 Cup" was asked) is another version.
-      if (out[l.index] === "same" && sizeConflict(target, titles[l.index])) out[l.index] = "line";
+      out[l.index] = guard(target, titles[l.index], l.tier);
       seen++;
     }
     if (seen < Math.ceil(titles.length / 2)) {
@@ -83,6 +95,16 @@ export async function labelOffers(target: string, titles: string[]): Promise<Tie
     console.error("labelOffers failed:", e instanceof Error ? e.message : e);
     return null;
   }
+}
+
+/** Rules the model's label must pass. Also applied to the word-rule fallback. */
+export function guard(target: string, title: string, tier: Tier): Tier {
+  // "The same thing" and "another version" must share a brand, model, or product word with what was asked
+  // for. Catches e.g. an RTIC tumbler labelled the same product as a "Stanley Quencher 40 oz".
+  if ((tier === "same" || tier === "line") && !sharesNameWord(target, title)) return "alternative";
+  // A listing that names another size than the one asked for ("8 cup" when "3 Cup" was asked) is another version.
+  if (tier === "same" && sizeConflict(target, title)) return "line";
+  return tier;
 }
 
 const GENERIC = new Set(["with", "for", "and", "the", "set", "kit", "pack", "gift", "search", "wireless", "new"]);

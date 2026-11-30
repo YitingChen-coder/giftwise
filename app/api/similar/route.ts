@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (!rateLimit(`similar:${clientIp(req)}`, 20, 60 * 60 * 1000)) {
     return NextResponse.json({ error: "You've asked for a lot of similar products this hour. Please try again a bit later." }, { status: 429 });
   }
-  if (!globalModelBudget(6)) return NextResponse.json({ error: BUSY_MESSAGE }, { status: 503 });
+  if (!globalModelBudget(10)) return NextResponse.json({ error: BUSY_MESSAGE }, { status: 503 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   try {

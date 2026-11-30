@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   if (!rateLimit(`off:${clientIp(req)}`, 20, 60 * 60 * 1000)) {
     return NextResponse.json({ error: "You've compared a lot of prices this hour. Please try again a bit later." }, { status: 429 });
   }
-  if (!globalModelBudget()) return NextResponse.json({ error: BUSY_MESSAGE }, { status: 503 });
+  if (!globalModelBudget(3)) return NextResponse.json({ error: BUSY_MESSAGE }, { status: 503 });
   try {
     return NextResponse.json(await findOffers(parsed.data.q, parsed.data.max, parsed.data.idea || parsed.data.q));
   } catch (e) {

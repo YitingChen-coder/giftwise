@@ -1,4 +1,4 @@
-import { labelOffers } from "./matchOffers";
+import { guard, labelOffers } from "./matchOffers";
 import type { Offer, OffersResponse, PriceStats } from "./types";
 
 type SerpShoppingResult = {
@@ -73,7 +73,8 @@ export async function findOffers(query: string, maxPrice: number, target = query
       delivery: typeof r.delivery === "string" ? r.delivery : undefined,
       rating: r.rating,
       reviews: r.reviews,
-      tier: matchLevel(query, r.title!) === "close" ? ("same" as const) : ("alternative" as const),
+      // Word-rule tier, used when the AI check isn't available for this listing (same guards as the AI labels).
+      tier: guard(target, r.title!, matchLevel(query, r.title!) === "close" ? "same" : "alternative") as Offer["tier"],
       condition: conditionOf(r.source!, r.title!),
       ...(r.group ? { group: r.group } : {}),
     }))
@@ -130,7 +131,7 @@ export async function findOffers(query: string, maxPrice: number, target = query
     stats: priceStats(picked.filter((o) => rank(o) === 0)),
     hiddenCount: hidden.length,
     hidden,
-    labeledBy: tiers ? "ai" : "words",
+    labeledBy: tiers && tiers.every(Boolean) ? "ai" : "words",
     fetchedAt: new Date().toISOString(),
   });
 }
