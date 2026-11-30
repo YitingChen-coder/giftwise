@@ -68,6 +68,8 @@ export type Offer = {
   tier: "same" | "line" | "alternative";
   /** "resale": marketplace seller or a used / refurbished / open-box listing. */
   condition: "new" | "resale";
+  /** Far below what the other stores charge for the same item (likely a part, a listing error, or a scam): never the best price. */
+  suspicious?: boolean;
 };
 
 /** Price context from the comparable listings found right now (close match, new). Not price history. */

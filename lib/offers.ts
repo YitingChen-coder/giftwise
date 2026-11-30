@@ -81,6 +81,15 @@ export async function findOffers(query: string, maxPrice: number, target = query
     picked.push(o);
     if (picked.length === 8) break;
   }
+  // Unusually low: under 40% of the median of the other same-item, new listings (needs 3+ to judge). Likely a part,
+  // a listing error, or a scam, so it is shown with a warning but can't be the best price or move the verdict.
+  const comparable = picked.filter((o) => rank(o) === 0);
+  if (comparable.length >= 3) {
+    for (const o of comparable) {
+      const others = priceStats(comparable.filter((x) => x !== o));
+      if (others && o.price < others.median * 0.4) o.suspicious = true;
+    }
+  }
   // Comparable listings (same product, new) first, cheapest first; then resale, other versions, alternatives.
   // So the "best price" is never an accessory, a different product, or a used item.
   picked.sort((a, b) => rank(a) - rank(b) || a.price - b.price);
@@ -127,7 +136,7 @@ export function matchLevel(query: string, title: string): "close" | "similar" {
 
 /** 0 = comparable (same product, new), 1 = same but resale, 2 = other version, 3 = alternative. */
 function rank(o: Offer): number {
-  if (o.tier === "same") return o.condition === "resale" ? 1 : 0;
+  if (o.tier === "same") return o.condition === "resale" || o.suspicious ? 1 : 0;
   return o.tier === "line" ? 2 : 3;
 }
 

@@ -18,7 +18,7 @@ export function Spinner() {
   return <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden />;
 }
 
-export const isComparable = (o: Offer) => o.tier === "same" && o.condition !== "resale";
+export const isComparable = (o: Offer) => o.tier === "same" && o.condition !== "resale" && !o.suspicious;
 export const storeName = (o: Offer) => o.source.split(" - ")[0];
 
 export function OffersPanel({
@@ -286,6 +286,11 @@ function OfferRow({ offer: o, isBest, target }: { offer: Offer; isBest: boolean;
           {o.condition === "resale" && (
             <span className="rounded bg-burgundy/10 px-1.5 py-0.5 text-[10px] font-semibold text-burgundy">Resale / used</span>
           )}
+          {o.suspicious && (
+            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900" title="Far below the other stores. Could be a part or a listing error.">
+              Unusually low, check first
+            </span>
+          )}
           {o.rating ? (
             <span className="px-1 text-[11px] text-muted">
               <span className="text-gold">★</span> {o.rating}
@@ -364,6 +369,7 @@ function AltCard({ offer: o, target }: { offer: Offer; target: string }) {
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {o.condition === "resale" && <span className="rounded bg-burgundy/10 px-1.5 py-0.5 text-[10px] font-semibold text-burgundy">Resale / used</span>}
+            {o.suspicious && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900" title="Far below the other stores. Could be a part or a listing error.">Unusually low, check first</span>}
             {photo.button}
             <a
               href={o.link}
