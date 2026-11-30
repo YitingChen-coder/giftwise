@@ -101,9 +101,17 @@ export default function KnowPath({
           { value: "alternative", label: "Alternative", count: count((o) => o.tier === "alternative") },
         ].filter((o) => o.count),
       },
+      {
+        key: "store",
+        title: "Store",
+        options: [...new Set(all.map((o) => storeName(o)))]
+          .map((st) => ({ value: st, label: st, count: count((o) => storeName(o) === st) }))
+          .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+          .slice(0, 10),
+      },
     ];
   }, [all]);
-  const filter = (o: Offer) => passes(sel, { price: bucketOf(o.price), condition: o.condition, tier: o.tier });
+  const filter = (o: Offer) => passes(sel, { price: bucketOf(o.price), condition: o.condition, tier: o.tier, store: storeName(o) });
   const anySel = Object.values(sel).some((v) => v.length);
   const filters = <FilterPanel groups={facets} selected={sel} onChange={setSel} title="Filter listings" />;
 

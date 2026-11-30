@@ -101,6 +101,13 @@ that calls models "with tools".
 | **Unusually low prices can't be the "best price".** Found while recording the demo: a $2.09 "Garden Tool Set" at fab.com became the best price, with "Good price: 94% below the typical price". Now a same-item listing under 40% of the other stores' median (with 3+ to compare) is labelled "Unusually low, check first", stays in the table, and is kept out of the best price and the verdict. | honesty |
 | **Holiday look.** `lib/season.ts` finds the next gift-giving day (Christmas, Valentine's, Mother's and Father's Day). Before Christmas: faint snowflakes, a red-and-green glow, and a ribbon stripe under the green bar; the bar counts down to that day. The rest of the year the default background. `?season=valentine` (or `none`) previews another look. | (3) |
 
+## 2g. More listings and more stores per search (Nov 30, tester feedback: "searching for clothes shows too few")
+
+| What testers saw | What changed |
+| --- | --- |
+| Searching for clothing (e.g. "fleece jacket") showed at most 8 listings and 3 alternatives. Each Google Shopping search actually returns 40 listings from about 17 stores, plus about 25 more in Google's related style groups, but we only checked the first 16 and kept one listing per store. | The AI relevance check now reads up to 36 listings, including Google's related groups ("Women's fleece jackets", "Full-zip", "Deals"), which cost **no extra search**. The price comparison still takes one listing per store (so it spans stores); other versions and alternatives allow up to 3 per store. "fleece jacket": **22 listings from 14 stores** (was at most 8). |
+| Close-but-different products were hard to browse. | "Worth a look" (3 cards) became **More to explore**: every close match and related style, with chips per Google style group, the first 6 shown and "Show all". The compare-prices sidebar gains a **Store** filter. The best price and verdict still use only same-item, new listings. |
+
 ## 3. Evidence it works (`docs/eval-results.md`)
 - Reasons with a claim the shopper never made, judged by an independent gpt-4o: **15% → 8%** after the fixes the eval prompted. 22 invented details were caught and rewritten before shoppers saw them.
 - 40/40 reasons show a verbatim quote. 8/8 idea sets cover at least 3 categories. 0 interests dropped after "More practical".

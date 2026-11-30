@@ -13,9 +13,13 @@ type SerpShoppingResult = {
   delivery?: string;
   rating?: number;
   reviews?: number;
+  product_id?: string;
 };
 
 const CACHE_MS = 6 * 60 * 60 * 1000; // 6h: protects the free SerpApi quota
+const MAX_LABELLED = 36; // listings the AI relevance check looks at (Google's order, main results first)
+const MAX_SAME = 10; // same-item listings in the price comparison (one per store)
+const MAX_MORE = 20; // other versions and alternatives to browse
 const cache = new Map<string, { at: number; data: Omit<OffersResponse, "cached"> }>();
 
 export async function findOffers(query: string, maxPrice: number, target = query): Promise<OffersResponse> {
@@ -30,7 +34,11 @@ export async function findOffers(query: string, maxPrice: number, target = query
   url.search = new URLSearchParams({ engine: "google_shopping_light", q: query, gl: "us", hl: "en", api_key: apiKey }).toString();
 
   const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20000) });
-  const json = (await res.json()) as { error?: string; shopping_results?: SerpShoppingResult[] };
+  const json = (await res.json()) as {
+    error?: string;
+    shopping_results?: SerpShoppingResult[];
+    categorized_shopping_results?: { title?: string; shopping_results?: SerpShoppingResult[] }[];
+  };
   if (json.error) {
     if (/run out of searches|plan/i.test(json.error)) throw new Error("SERPAPI_QUOTA");
     if (/hasn't returned any results/i.test(json.error)) {
@@ -39,7 +47,21 @@ export async function findOffers(query: string, maxPrice: number, target = query
     throw new Error("SERPAPI_ERROR");
   }
 
-  const all: Offer[] = (json.shopping_results ?? [])
+  // The same search also returns Google's related groups ("Women's fleece jackets", "Half-zip", "Deals"), about 25
+  // more listings at no extra search cost. They come after the main results, keep their group name, and repeats are dropped.
+  const rows: (SerpShoppingResult & { group?: string })[] = [
+    ...(json.shopping_results ?? []),
+    ...(json.categorized_shopping_results ?? []).flatMap((c) => (c.shopping_results ?? []).map((r) => ({ ...r, group: c.title?.slice(0, 60) }))),
+  ];
+  const seenRow = new Set<string>();
+  const unique = rows.filter((r) => {
+    const k = r.product_id || `${r.title}|${r.source}`;
+    if (seenRow.has(k)) return false;
+    seenRow.add(k);
+    return true;
+  });
+
+  const all: Offer[] = unique
     .filter((r) => typeof r.extracted_price === "number" && r.extracted_price > 0 && r.title && r.source)
     .map((r) => ({
       title: r.title!,
@@ -53,12 +75,13 @@ export async function findOffers(query: string, maxPrice: number, target = query
       reviews: r.reviews,
       tier: matchLevel(query, r.title!) === "close" ? ("same" as const) : ("alternative" as const),
       condition: conditionOf(r.source!, r.title!),
+      ...(r.group ? { group: r.group } : {}),
     }))
     .filter((o) => o.link.startsWith("https://"));
 
   // Relevance check on the first in-budget listings (Google's order). Irrelevant ones are hidden.
   // If the model call fails, fall back to the word-overlap rule already in each offer's tier.
-  const candidates = all.filter((o) => o.price <= maxPrice).slice(0, 16);
+  const candidates = all.filter((o) => o.price <= maxPrice).slice(0, MAX_LABELLED);
   const tiers = await labelOffers(target === query ? query : `${target} (search: ${query})`, candidates.map((o) => o.title));
   const hidden: OffersResponse["hidden"] = [];
   const inBudget: Offer[] = [];
@@ -70,16 +93,22 @@ export async function findOffers(query: string, maxPrice: number, target = query
   // When a store has several listings, keep its best-fitting, new listing.
   const ordered = [...inBudget].sort((a, b) => rank(a) - rank(b));
 
-  // Prefer one offer per retailer so the comparison actually spans stores.
-  const seen = new Set<string>();
+  // The price comparison (same item) takes one offer per retailer, so it actually spans stores. Other versions and
+  // alternatives are for browsing: up to 3 per store, so a store with several styles can show more than one.
+  const perStore = new Map<string, number>();
   const picked: Offer[] = [];
+  let same = 0;
+  let more = 0;
   for (const o of ordered) {
     // "eBay - some_seller" and "eBay" count as the same store.
     const s = o.source.split(" - ")[0].trim().toLowerCase();
-    if (seen.has(s)) continue;
-    seen.add(s);
+    const isSame = o.tier === "same";
+    const n = perStore.get(s) ?? 0;
+    if (isSame ? n > 0 || same >= MAX_SAME : n >= 3 || more >= MAX_MORE) continue;
+    perStore.set(s, n + 1);
     picked.push(o);
-    if (picked.length === 8) break;
+    if (isSame) same++;
+    else more++;
   }
   // Unusually low: under 40% of the median of the other same-item, new listings (needs 3+ to judge). Likely a part,
   // a listing error, or a scam, so it is shown with a warning but can't be the best price or move the verdict.

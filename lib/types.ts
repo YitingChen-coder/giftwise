@@ -70,6 +70,8 @@ export type Offer = {
   condition: "new" | "resale";
   /** Far below what the other stores charge for the same item (likely a part, a listing error, or a scam): never the best price. */
   suspicious?: boolean;
+  /** Google's style group for listings that came from a related group ("Women's fleece jackets", "Deals"). */
+  group?: string;
 };
 
 /** Price context from the comparable listings found right now (close match, new). Not price history. */

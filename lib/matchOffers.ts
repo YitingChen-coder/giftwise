@@ -53,7 +53,7 @@ export async function labelOffers(target: string, titles: string[]): Promise<Tie
     const res = await client.chat.completions.create({
       model: process.env.OPENAI_MODEL || "gpt-4o-mini",
       temperature: 0,
-      max_completion_tokens: 600,
+      max_completion_tokens: 1400,
       messages: [
         { role: "system", content: SYSTEM },
         { role: "user", content: `Looking for: ${target}\n\nListings:\n${titles.map((t, i) => `${i}. ${t.slice(0, 160)}`).join("\n")}` },

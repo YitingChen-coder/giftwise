@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Offer, OffersResponse } from "@/lib/types";
 import { usePhotoCheck } from "./PhotoCheck";
 import Icon from "./Icon";
@@ -72,7 +73,8 @@ export function OffersPanel({
   const allMain = offers.filter((o) => o.tier !== "alternative");
   const best = allMain.find(isComparable);
   const main = filter ? allMain.filter(filter) : allMain;
-  const related = offers.filter((o) => o.tier === "alternative" && (!filter || filter(o))).slice(0, 3);
+  const related = offers.filter((o) => o.tier === "alternative" && (!filter || filter(o)));
+  const storeCount = new Set(offers.map((o) => storeName(o).toLowerCase())).size;
   const filteredOut = filter ? offers.length - offers.filter(filter).length : 0;
 
   return (
@@ -101,7 +103,7 @@ export function OffersPanel({
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-forest">Price comparison</p>
             <p className="text-xs text-muted">
-              {offers.length} store{offers.length > 1 ? "s" : ""} within budget · checked {time}
+              {offers.length} listing{offers.length > 1 ? "s" : ""} from {storeCount} store{storeCount > 1 ? "s" : ""} within budget · checked {time}
             </p>
           </div>
 
@@ -131,7 +133,7 @@ export function OffersPanel({
             </p>
           )}
           {main.length > 0 && <OfferTable offers={main} bestLink={best?.link} caption="Same item, different stores" target={target} />}
-          {related.length > 0 && <AltCards offers={related} target={target} />}
+          {related.length > 0 && <AltCards key={related.length} offers={related} target={target} />}
         </>
       )}
       {hidden.length > 0 && (
@@ -168,7 +170,8 @@ export function OffersPanel({
           <>The AI match check wasn&apos;t available, so listings were matched by the words in their titles. Check before you buy.</>
         )}{" "}
         Only new, same-product listings can be the best price. <strong>Resale</strong> means a marketplace seller or a used, refurbished, or
-        open-box item. Each store appears once. Shipping and tax may not be included. The price check compares today&apos;s stores only.{" "}
+        open-box item. In the price comparison each store appears once. <strong>More to explore</strong> also includes Google&apos;s related styles from
+        the same search (no extra search). Shipping and tax may not be included. The price check compares today&apos;s stores only.{" "}
         <strong>It isn&apos;t price history</strong>, and we won&apos;t guess history.
       </p>
       </details>
@@ -333,18 +336,50 @@ function Thumb({ src, size }: { src?: string; size: string }) {
   );
 }
 
-/** "Worth a look instead": different products from the same search, as photo cards, kept out of the price comparison. */
+const FIRST = 6;
+/**
+ * "More to explore": different products from the same search, including Google's related style groups
+ * ("Women's fleece jackets", "Half-zip"…), as photo cards with style chips. Kept out of the price comparison.
+ */
 function AltCards({ offers, target }: { offers: Offer[]; target: string }) {
+  const [group, setGroup] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const counts = new Map<string, number>();
+  for (const o of offers) counts.set(o.group ?? "Top results", (counts.get(o.group ?? "Top results") ?? 0) + 1);
+  const groups = [...counts.entries()];
+  const list = group ? offers.filter((o) => (o.group ?? "Top results") === group) : offers;
+  const shown = all ? list : list.slice(0, FIRST);
+  const chip = (on: boolean) =>
+    `shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition ${on ? "border-forest bg-forest text-ivory" : "border-line bg-white text-charcoal hover:border-forest/50"}`;
   return (
-    <div className="mt-5">
-      <p className="text-sm font-semibold text-charcoal">Worth a look instead</p>
-      <p className="text-xs text-muted">Different products that could work as this gift. Kept out of the price comparison.</p>
+    <section className="mt-6" aria-label="More to explore">
+      <p className="text-sm font-semibold text-charcoal">
+        More to explore <span className="font-normal text-muted">· {offers.length} close matches and other styles</span>
+      </p>
+      <p className="text-xs text-muted">Similar products from the same search, within your budget. Kept out of the price comparison.</p>
+      {groups.length > 1 && (
+        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="group" aria-label="Filter by style">
+          <button type="button" aria-pressed={!group} onClick={() => setGroup(null)} className={chip(!group)}>
+            All {offers.length}
+          </button>
+          {groups.map(([g, n]) => (
+            <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)} className={chip(group === g)}>
+              {g} {n}
+            </button>
+          ))}
+        </div>
+      )}
       <ul className="mt-2 grid gap-2 sm:grid-cols-3">
-        {offers.map((o, i) => (
+        {shown.map((o, i) => (
           <AltCard key={o.link + i} offer={o} target={target} />
         ))}
       </ul>
-    </div>
+      {list.length > FIRST && (
+        <button type="button" onClick={() => setAll(!all)} className="btn btn-secondary mt-3 w-full sm:w-auto">
+          {all ? "Show fewer" : `Show all ${list.length}`} <Icon name="chevronDown" className={`h-4 w-4 transition ${all ? "rotate-180" : ""}`} />
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -367,6 +402,7 @@ function AltCard({ offer: o, target }: { offer: Offer; target: string }) {
           <p className="mt-0.5 line-clamp-2 text-xs text-muted" title={o.title}>
             {o.title}
           </p>
+          {o.group && <p className="mt-1 truncate text-[10px] font-semibold uppercase tracking-wide text-muted">{o.group}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {o.condition === "resale" && <span className="rounded bg-burgundy/10 px-1.5 py-0.5 text-[10px] font-semibold text-burgundy">Resale / used</span>}
             {o.suspicious && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900" title="Far below the other stores. Could be a part or a listing error.">Unusually low, check first</span>}
