@@ -172,7 +172,9 @@ function matchCheck(name: string, results: Map<string, Verified>): Verified | un
   const n = words(name);
   for (const [product, v] of results) {
     const p = [...words(product)];
-    if (p.length && p.filter((w) => n.has(w)).length / p.length >= 0.75) return v;
+    // The brand (first word) must match too: "SterlingPro French Press" must never price a "KONA French Press".
+    const brand = norm(product).split(/[^a-z0-9]+/).find(Boolean) ?? "";
+    if (p.length && n.has(brand) && p.filter((w) => n.has(w)).length / p.length >= 0.75) return v;
   }
   return undefined;
 }

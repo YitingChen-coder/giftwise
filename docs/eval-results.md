@@ -10,20 +10,22 @@ without spending a search, and a real price always replaces the model's number b
 
 Script: `node scripts/eval-v3.mjs http://localhost:3000` (same 8 originals as below; ~15 searches per run).
 
-| Metric (8 originals) | Tools offered, model free to skip | First check required | + dedupe and name matching |
-| --- | --- | --- | --- |
-| Answers that used the tool | 0/2 (spot check) | 8/8 | **8/8** |
-| Tool calls per answer | 0 | 1.8 | 1.9 |
-| Checks that found a new listing | n/a | 4/14 | **7/15** |
-| Suggestions shown with a real store price | 0 | 2/28 | **7/31** |
-| Over the limit / repeating the original / "cheaper" not cheaper | 0 / 0 / 0 | 0 / 0 / 0 | **0 / 0 / 0** |
-| Sets with all four angles | 7/8 | 6/8 | 7/8 |
+| Metric (8 originals) | Tools offered, model free to skip | First check required | + dedupe and name matching | + brand must match (final) |
+| --- | --- | --- | --- | --- |
+| Answers that used the tool | 0/2 (spot check) | 8/8 | 8/8 | **8/8** |
+| Tool calls per answer | 0 | 1.8 | 1.9 | 1.8 |
+| Checks that found a new listing | n/a | 4/14 | 7/15 | **6/14** |
+| Suggestions shown with a real store price | 0 | 2/28 | 7/31 | **7/28** |
+| Over the limit / repeating the original / "cheaper" not cheaper | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | **0 / 0 / 0** |
+| Sets with all four angles | 7/8 | 6/8 | 7/8 | 6/8 |
 
 What we learned: (1) with `tool_choice: "auto"`, gpt-4o-mini answered from memory every time, so the first round now
 requires one check and later rounds are the model's choice; (2) the model once checked the same product twice, and
 sometimes forgot to say which item a check belonged to, so the server now dedupes checks and matches a check to an
 item by its product words; (3) about half of specific branded products have no new listing in Google's free results
-(the same limit as the Kindle demo), and the model replaces those instead of showing a guess as a price.
+(the same limit as the Kindle demo), and the model replaces those instead of showing a guess as a price; (4) a live
+test on the deployed site showed the name matching was too loose: a check of "SterlingPro French Press" priced a
+"KONA French Press" the model swapped in. Matching by name now also requires the brand (first word) to match.
 
 # Follow-up: brand guard on offer matching (November 29, 2026)
 
