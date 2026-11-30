@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { GiftIdea, Preferences, Profile, RecommendResponse } from "@/lib/types";
-import { daysUntilChristmas, useGiftList } from "@/lib/giftList";
+import { useGiftList } from "@/lib/giftList";
 import ProfileCard from "./ProfileCard";
 import Inspire, { type QuizResult, type THEMES } from "./Inspire";
 import IdeaCard from "./IdeaCard";
 import { Spinner, isComparable, money, storeName, type OfferState } from "./Offers";
 import { forWhom, styleFor } from "./categories";
-import Icon, { type IconName } from "./Icon";
+import Icon from "./Icon";
 import Crumbs from "./Crumbs";
+import Steps from "./Steps";
 import type { View } from "./AppShell";
 import type { SimilarItem } from "@/lib/similar";
 
@@ -29,19 +30,12 @@ const EXAMPLES = [
   "Into hiking and film photography. Already has a good camera.",
   "Always cold, reads mystery novels, works from home.",
 ];
-const PROMISES: { icon: IconName; title: string; text: string }[] = [
-  { icon: "shield", title: "Reasons you can check", text: "Every idea shows which of your words it rests on. Invented details get removed." },
-  { icon: "tag", title: "Real prices, honest verdict", text: "Live prices from real stores, and whether today's best one is actually good." },
-  { icon: "heart", title: "A list that keeps up", text: "Save ideas per person, track bought and wrapped, and stay on budget." },
-];
 
 const chip = (active: boolean) =>
   `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-all ${
     active ? "border-forest bg-forest text-ivory shadow-sm" : "border-line bg-white text-charcoal hover:-translate-y-px hover:border-forest/50 hover:shadow-sm"
   }`;
 
-/** A shortcut from the top bar ("For Mom", "Under $25"…) that fills in part of the form. `n` makes each click new. */
-export type Preset = { recipient?: string; budget?: number; interests?: string; n: number };
 type Sort = "match" | "low" | "high";
 
 /** A recipient has to be words ("my sister", "a friend who's 46"), not just a number. */
@@ -49,14 +43,14 @@ const looksLikePerson = (r: string) => /\p{L}{2,}/u.test(r);
 
 export default function GiftFinder({
   view,
-  preset,
   onKnow,
+  onLanding,
   onResults,
   onHome,
 }: {
   view: View;
-  preset: Preset | null;
   onKnow: () => void;
+  onLanding: () => void;
   onResults: () => void;
   onHome: () => void;
 }) {
@@ -85,24 +79,7 @@ export default function GiftFinder({
   const [sort, setSort] = useState<Sort>("match");
   const recipientRef = useRef<HTMLInputElement>(null);
   const showResults = !!prefs && view === "results";
-  const [days, setDays] = useState<number | null>(null);
-  useEffect(() => setDays(daysUntilChristmas()), []);
 
-  // Top-bar shortcuts: fill what they set, then point at the first thing still missing.
-  useEffect(() => {
-    if (!preset) return;
-    if (preset.recipient) setRecipient(preset.recipient);
-    if (preset.budget) setBudget(String(preset.budget));
-    if (preset.interests) setInterests(preset.interests);
-    setError("");
-    setEditing(false);
-    requestAnimationFrame(() => {
-      formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      const needsWho = !(preset.recipient || recipient);
-      (needsWho ? recipientRef.current : textRef.current)?.focus({ preventScroll: true });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preset]);
   const resultsRef = useRef<HTMLDivElement>(null);
   const toResults = () => requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
 
@@ -276,16 +253,14 @@ export default function GiftFinder({
       }}
       className="scroll-mt-44 overflow-hidden rounded-3xl bg-paper shadow-[0_20px_60px_-24px_rgba(22,61,50,0.35)] ring-1 ring-line"
     >
-      <div className="flex items-center justify-between gap-3 bg-forest px-5 py-4 text-ivory sm:px-7">
-        <p className="font-display text-xl">{editing ? "Change the details" : "Tell us about them"}</p>
-        {editing ? (
+      {editing && (
+        <div className="flex items-center justify-between gap-3 bg-forest px-5 py-4 text-ivory sm:px-7">
+          <p className="font-display text-xl">Change the details</p>
           <button type="button" onClick={() => setEditing(false)} className="text-sm text-ivory/75 hover:text-ivory hover:underline">
             Cancel
           </button>
-        ) : (
-          <span className="text-xs text-ivory/70">About 1 minute</span>
-        )}
-      </div>
+        </div>
+      )}
       <div className="space-y-6 p-5 sm:p-7">
         <fieldset>
           <legend className="text-sm font-semibold text-charcoal">Who is it for?</legend>
@@ -366,8 +341,8 @@ export default function GiftFinder({
                 type="button"
                 aria-pressed={occasion === o}
                 onClick={() => setOccasion(o)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  occasion === o ? "bg-gold/30 text-forest ring-1 ring-gold" : "bg-ivory text-muted ring-1 ring-line hover:text-charcoal"
+                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                  occasion === o ? "border-forest bg-forest text-ivory" : "border-line bg-white text-charcoal hover:border-forest/50"
                 }`}
               >
                 {o}
@@ -424,40 +399,32 @@ export default function GiftFinder({
           </span>
         </button>
       )}
-      {!showResults && (
-        <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-          <div className="space-y-10">
-            <section aria-labelledby="intro">
-              <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-forest ring-1 ring-gold/50">
-                <Icon name="sparkles" className="h-3.5 w-3.5 text-gold" /> Holiday gift finder
-                {days !== null && days <= 60 && <span className="font-medium normal-case tracking-normal text-burgundy">· 🎄 {days === 0 ? "it's Christmas!" : `${days} days to Christmas`}</span>}
-              </p>
-              <h1 id="intro" className="mt-5 font-display text-[2.6rem] leading-[1.02] tracking-tight text-forest sm:text-6xl">
-                Find a gift they&apos;ll love, <span className="italic text-burgundy">at a price that makes sense.</span>
-              </h1>
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
-                Describe the person. Get thoughtful ideas within your budget, then compare what real stores charge today.
-              </p>
-              <ul className="mt-7 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-1 xl:grid-cols-3">
-                {PROMISES.map((p) => (
-                  <li key={p.title} className="flex flex-col gap-2 rounded-2xl bg-white/70 p-3 ring-1 ring-line/80 sm:p-3.5 lg:flex-row lg:gap-3 xl:flex-col xl:gap-2">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-forest/8 text-forest" aria-hidden>
-                      <Icon name={p.icon} className="h-[18px] w-[18px]" />
-                    </span>
-                    <span>
-                      <span className="block text-xs font-semibold leading-snug text-charcoal sm:text-sm">{p.title}</span>
-                      <span className="hidden text-xs leading-relaxed text-muted sm:block">{p.text}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" onClick={onKnow} className="mt-5 text-sm font-medium text-burgundy underline-offset-4 hover:underline">
-                Already know what you want? Compare prices →
-              </button>
-            </section>
-            {!loading && <Inspire onTheme={applyTheme} onQuizDone={onQuizDone} />}
+      {!showResults && !firstLoad && (
+        <div className="mx-auto max-w-2xl space-y-6">
+          <Steps current={1} />
+          <div>
+            <h1 className="font-display text-4xl leading-tight tracking-tight text-forest sm:text-5xl">Who are you shopping for?</h1>
+            <p className="mt-2 text-muted">Three quick answers. Every idea we suggest will point back to your own words.</p>
           </div>
-          <div>{form}</div>
+          {form}
+          <details className="group card px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="flex items-center justify-between gap-3 font-semibold text-forest">
+              <span>
+                Not sure what to write?
+                <span className="block text-sm font-normal text-muted">Take a 30-second quiz, or start from a gift guide.</span>
+              </span>
+              <Icon name="chevronDown" className="h-5 w-5 transition group-open:rotate-180" />
+            </summary>
+            <div className="mt-4">
+              <Inspire onTheme={applyTheme} onQuizDone={onQuizDone} bare />
+            </div>
+          </details>
+          <p className="text-center text-sm text-muted">
+            Already know the product?{" "}
+            <button type="button" onClick={onKnow} className="font-semibold text-burgundy underline-offset-4 hover:underline">
+              Compare prices instead
+            </button>
+          </p>
         </div>
       )}
 
@@ -466,14 +433,17 @@ export default function GiftFinder({
 
         {showResults && prefs && (
           <div className="space-y-5">
-          <Crumbs
-            onBack={() => window.history.back()}
-            trail={[
-              { label: "Home", onClick: onHome },
-              { label: "Gift finder", onClick: onHome },
-              { label: `Ideas for ${forWhom(prefs.recipient)}` },
-            ]}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Crumbs
+              onBack={() => window.history.back()}
+              trail={[
+                { label: "Home", onClick: onLanding },
+                { label: "Find a gift", onClick: onHome },
+                { label: `Ideas for ${forWhom(prefs.recipient)}` },
+              ]}
+            />
+            <Steps current={open ? 3 : 2} />
+          </div>
           <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
             <aside className="order-2 lg:order-1 lg:self-stretch">
               <div id="what-we-heard" className="scroll-mt-44 space-y-4 lg:sticky lg:top-32">
@@ -558,7 +528,7 @@ export default function GiftFinder({
                   </p>
                 </div>
                 {lastRefine && (
-                  <p role="status" className="inline-flex items-center gap-2 rounded-full bg-gold/20 px-3 py-1 text-sm text-charcoal">
+                  <p role="status" className="inline-flex items-center gap-2 rounded-md bg-gold/15 px-2.5 py-1 text-sm text-charcoal">
                     <span className="text-forest">✓</span> Updated: “{lastRefine}”
                   </p>
                 )}

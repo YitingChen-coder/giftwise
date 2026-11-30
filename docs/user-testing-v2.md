@@ -67,3 +67,9 @@ All five changed the same day: `docs/v2-changes.md` §2d (header search and cate
 ← Back with breadcrumbs and a working browser Back, filter and sort, more gift guides, recipient check). Not
 changed on purpose: real store photos still load on tap, not up front, to keep the free SerpApi plan enough for
 the fair.
+
+**Written feedback, Nov 30 (after the polish pass).** Liked: prices come with feedback on how representative they
+are. Stuck: (1) a first-time visitor sees too much at once and may not know what to do at each stage; (2) unclear
+which pills are static and which are buttons; (3) the "For Mom / For Dad" links in the top bar only prefilled the same
+form, where shoppers expect a new page. Changed the same day: `docs/v2-changes.md` §2e (landing page, one stage per
+screen with a step bar, shortcuts removed, a pill-vs-button rule).

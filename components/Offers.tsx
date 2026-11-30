@@ -265,9 +265,9 @@ function OfferRow({ offer: o, isBest, target }: { offer: Offer; isBest: boolean;
           {o.title}
         </p>
         <p className="mt-1 flex flex-wrap gap-1">
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${TIER[o.tier].cls}`}>{TIER[o.tier].label}</span>
+          <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${TIER[o.tier].cls}`}>{TIER[o.tier].label}</span>
           {o.condition === "resale" && (
-            <span className="rounded-full bg-burgundy/10 px-2 py-0.5 text-[10px] font-semibold text-burgundy">Resale / used</span>
+            <span className="rounded bg-burgundy/10 px-1.5 py-0.5 text-[10px] font-semibold text-burgundy">Resale / used</span>
           )}
           {o.rating ? (
             <span className="px-1 text-[11px] text-muted">
@@ -346,7 +346,7 @@ function AltCard({ offer: o, target }: { offer: Offer; target: string }) {
             {o.title}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {o.condition === "resale" && <span className="rounded-full bg-burgundy/10 px-2 py-0.5 text-[10px] font-semibold text-burgundy">Resale / used</span>}
+            {o.condition === "resale" && <span className="rounded bg-burgundy/10 px-1.5 py-0.5 text-[10px] font-semibold text-burgundy">Resale / used</span>}
             {photo.button}
             <a
               href={o.link}

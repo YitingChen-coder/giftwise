@@ -75,7 +75,7 @@ function PhotoResult({ image, data }: { image: string; data: Inspection }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={image} alt="" className="h-24 w-24 shrink-0 rounded-lg bg-white object-contain ring-1 ring-line" />
       <div className="min-w-0 space-y-1.5 text-xs leading-relaxed text-charcoal">
-        <p className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${m.cls}`}>
+        <p className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-bold ${m.cls}`}>
           <span aria-hidden>{m.icon}</span> {m.label}
         </p>
         <p>

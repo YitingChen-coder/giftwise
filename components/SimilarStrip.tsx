@@ -96,7 +96,7 @@ export default function SimilarStrip({
               return (
                 <li key={it.name} className="flex w-[78%] shrink-0 snap-start flex-col rounded-xl sm:w-auto bg-white p-3.5 ring-1 ring-line transition hover:shadow-md hover:ring-forest/40">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${a.cls}`}>
+                    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${a.cls}`}>
                       <span aria-hidden>{a.icon}</span> {a.label}
                     </span>
                     <span className="text-sm font-semibold text-forest">~{money(it.estPrice)}</span>

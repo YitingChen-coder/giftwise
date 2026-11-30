@@ -32,12 +32,14 @@ export default function KnowPath({
   onResults,
   onHome,
   onFind,
+  onLanding,
 }: {
   view: View;
   request: { q: string; n: number } | null;
   onResults: () => void;
   onHome: () => void;
   onFind: () => void;
+  onLanding: () => void;
 }) {
   const [product, setProduct] = useState("");
   const [max, setMax] = useState(2000);
@@ -77,13 +79,13 @@ export default function KnowPath({
       {showResults && searched && (
         <Crumbs
           onBack={() => window.history.back()}
-          trail={[{ label: "Home", onClick: onFind }, { label: "Compare prices", onClick: onHome }, { label: searched.q }]}
+          trail={[{ label: "Home", onClick: onLanding }, { label: "Compare prices", onClick: onHome }, { label: searched.q }]}
         />
       )}
       {!showResults && (
       <>
       <div className="text-center">
-        <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-forest ring-1 ring-gold/50">
+        <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-forest">
           <span className="text-gold">$</span> Price check
         </p>
         <h1 className="mt-4 font-display text-4xl leading-tight tracking-tight text-forest sm:text-5xl">

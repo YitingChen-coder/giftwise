@@ -31,6 +31,15 @@ body {
   color: var(--charcoal);
 }
 
+/* Anything you can press shows a hand cursor; static labels never do (tester feedback: pill vs. button). */
+button:not(:disabled),
+[role="button"],
+summary,
+select,
+label:has(input[type="checkbox"]) {
+  cursor: pointer;
+}
+
 :focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;

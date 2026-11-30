@@ -73,6 +73,20 @@ illustration, and the real photo is one tap away on the picture itself.
 Screenshots: `docs/screenshots/shop/`. Checked: 14 states × 390/1440 px with axe (0 violations), keyboard trap in the
 gift list, Back/Forward/breadcrumb/header-search flows, and 12 production loads with 0 console errors.
 
+## 2e. A landing page, one stage at a time, clearer buttons (Nov 30, written feedback)
+Written feedback after the polish pass: (1) a first-time visitor "may struggle to focus on what needs to be done at
+each stage when so much is presented at once", so add a landing page; (2) liked that prices come with a verdict on how
+representative they are; (3) it's unclear which pills are static information and which are buttons; (4) the "For Mom",
+"For Dad" links in the top bar were confusing: on shops those open a new page, here they only filled in the same form,
+which isn't better than using the form.
+
+| Change | Answers |
+| --- | --- |
+| **Landing page** at `/`: one headline, two large choices (Help me find a gift / I know what I want), "How it works" in three steps, and a static example of a price result with its verdict and a resale listing kept out. Nothing to fill in. | (1), (2) |
+| **One stage per screen.** The gift finder (`?v=find`) is now just a step bar (1 Describe them · 2 Choose ideas · 3 Compare prices), one question ("Who are you shopping for?") and the form. The quiz and gift guides fold into "Not sure what to write?" under the form. Results show the step bar too; it moves to step 3 when a price comparison is open. | (1) |
+| **Top bar shortcuts removed.** The green bar has only the two sections, Find a gift and Compare prices, plus the Christmas countdown. | (4) |
+| **Pill vs. button rule.** Anything you can press is a rounded button with a border or fill, a hover state, and a hand cursor (set globally for buttons, summaries and selects). Information is never a pill: category labels became colored text with a dot, "Same product" / "Resale / used" / similar-product angles / photo-check results became small square-cornered tags, the page eyebrows lost their outlined pill, and quotes in "Based on what you said" are plain highlighted text. | (3) |
+
 ## 3. Evidence it works (`docs/eval-results.md`)
 - Reasons with a claim the shopper never made, judged by an independent gpt-4o: **15% → 8%** after the fixes the eval prompted. 22 invented details were caught and rewritten before shoppers saw them.
 - 40/40 reasons show a verbatim quote. 8/8 idea sets cover at least 3 categories. 0 interests dropped after "More practical".

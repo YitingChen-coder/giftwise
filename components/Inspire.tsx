@@ -35,7 +35,16 @@ const QUESTIONS = [
   { q: "Which gift would delight them?", a: ["🍫", "A little treat", "little treats"], b: ["🎨", "Make or learn", "making and learning"] },
 ] as const;
 
-export default function Inspire({ onTheme, onQuizDone }: { onTheme: (t: (typeof THEMES)[number]) => void; onQuizDone: (r: QuizResult) => void }) {
+export default function Inspire({
+  onTheme,
+  onQuizDone,
+  bare,
+}: {
+  onTheme: (t: (typeof THEMES)[number]) => void;
+  onQuizDone: (r: QuizResult) => void;
+  /** Inside a container that already has its own heading. */
+  bare?: boolean;
+}) {
   const [step, setStep] = useState(-1); // -1 closed; 0 who; 1 budget; 2..6 questions; 7 anything else
   const [who, setWho] = useState("");
   const [budget, setBudget] = useState(50);
@@ -53,12 +62,18 @@ export default function Inspire({ onTheme, onQuizDone }: { onTheme: (t: (typeof 
   if (step === -1) {
     return (
       <section aria-labelledby="inspire" className="space-y-3">
-        <div>
-          <h2 id="inspire" className="font-display text-2xl text-forest">
-            No idea yet? Start here.
+        {bare ? (
+          <h2 id="inspire" className="sr-only">
+            Quiz and gift guides
           </h2>
-          <p className="text-sm text-muted">Take a 30-second quiz, or pick a gift guide to fill in the form.</p>
-        </div>
+        ) : (
+          <div>
+            <h2 id="inspire" className="font-display text-2xl text-forest">
+              No idea yet? Start here.
+            </h2>
+            <p className="text-sm text-muted">Take a 30-second quiz, or pick a gift guide to fill in the form.</p>
+          </div>
+        )}
         <button
           type="button"
           onClick={() => {

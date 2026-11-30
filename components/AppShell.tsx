@@ -3,26 +3,17 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { GiftListProvider, daysUntilChristmas, useGiftList } from "@/lib/giftList";
-import GiftFinder, { type Preset } from "./GiftFinder";
+import GiftFinder from "./GiftFinder";
+import Landing from "./Landing";
 import KnowPath from "./KnowPath";
 import GiftListDrawer from "./GiftListDrawer";
 import Icon from "./Icon";
 
-export type Mode = "find" | "know";
+export type Mode = "landing" | "find" | "know";
 export type View = "home" | "results";
 /** Where the shopper is. Each change is a browser history entry, so the Back button works like on any shop. */
 export type Nav = { mode: Mode; find: View; know: View };
-const START: Nav = { mode: "find", find: "home", know: "home" };
-
-/** Shop-style shortcuts under the header: each one fills the gift form (or opens price compare). */
-const SHORTCUTS: { label: string; preset: Omit<Preset, "n"> }[] = [
-  { label: "For Mom", preset: { recipient: "Mom" } },
-  { label: "For Dad", preset: { recipient: "Dad" } },
-  { label: "For Partner", preset: { recipient: "Partner" } },
-  { label: "Under $25", preset: { budget: 25 } },
-  { label: "Stocking stuffers", preset: { budget: 20, interests: "Small, fun stocking stuffers: little treats, cozy socks, a small gadget." } },
-  { label: "Experiences", preset: { interests: "Has enough stuff. Would rather do something memorable than own something new." } },
-];
+const START: Nav = { mode: "landing", find: "home", know: "home" };
 
 export default function AppShell() {
   return (
@@ -34,10 +25,13 @@ export default function AppShell() {
   );
 }
 
-/** The URL keeps where the shopper is (?v=ideas, ?v=compare, ?v=price), so the browser Back button works like on any shop. */
-const toV = (n: Nav) => (n.mode === "find" ? (n.find === "results" ? "ideas" : "") : n.know === "results" ? "price" : "compare");
+/** The URL keeps where the shopper is (/, ?v=find, ?v=ideas, ?v=compare, ?v=price), so the browser Back button works. */
+const toV = (n: Nav) =>
+  n.mode === "landing" ? "" : n.mode === "find" ? (n.find === "results" ? "ideas" : "find") : n.know === "results" ? "price" : "compare";
 const fromV = (v: string | null): Nav =>
-  v === "ideas"
+  v === "find"
+    ? { mode: "find", find: "home", know: "home" }
+    : v === "ideas"
     ? { mode: "find", find: "results", know: "home" }
     : v === "compare"
       ? { mode: "know", find: "home", know: "home" }
@@ -54,7 +48,6 @@ function Shell() {
   useEffect(() => {
     navRef.current = fromV(v);
   }, [v]);
-  const [preset, setPreset] = useState<Preset | null>(null);
   const [request, setRequest] = useState<{ q: string; n: number } | null>(null);
   const [days, setDays] = useState<number | null>(null);
 
@@ -80,7 +73,7 @@ function Shell() {
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 bg-paper/95 shadow-[0_1px_0_var(--line),0_6px_20px_-14px_rgba(22,61,50,0.35)] backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6">
-          <button type="button" onClick={() => go({ mode: "find", find: "home" })} className="flex shrink-0 items-center gap-2 font-display text-[1.6rem] leading-none tracking-tight text-forest">
+          <button type="button" onClick={() => go({ mode: "landing" })} aria-label="GiftWise home" className="flex shrink-0 items-center gap-2 font-display text-[1.6rem] leading-none tracking-tight text-forest">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-forest text-gold">
               <Icon name="gift" className="h-[18px] w-[18px]" />
             </span>
@@ -96,7 +89,7 @@ function Shell() {
           <ul className="mx-auto flex max-w-6xl items-center gap-0.5 overflow-x-auto px-3 py-1.5 text-[13px] [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:px-5 lg:[mask-image:none]">
             <li>
               <SubLink active={nav.mode === "find"} onClick={() => go({ mode: "find", find: "home" })}>
-                <Icon name="sparkles" className="h-3.5 w-3.5" /> Gift finder
+                <Icon name="gift" className="h-3.5 w-3.5" /> Find a gift
               </SubLink>
             </li>
             <li>
@@ -104,21 +97,8 @@ function Shell() {
                 <Icon name="tag" className="h-3.5 w-3.5" /> Compare prices
               </SubLink>
             </li>
-            <li aria-hidden className="mx-1 h-5 w-px shrink-0 bg-ivory/25" />
-            {SHORTCUTS.map((s) => (
-              <li key={s.label}>
-                <SubLink
-                  onClick={() => {
-                    setPreset({ ...s.preset, n: Date.now() });
-                    go({ mode: "find", find: "home" }, { scroll: false });
-                  }}
-                >
-                  {s.label}
-                </SubLink>
-              </li>
-            ))}
             {days !== null && days <= 60 && (
-              <li className="ml-auto hidden shrink-0 items-center gap-1.5 pl-3 text-xs text-gold 2xl:flex">
+              <li className="ml-auto hidden shrink-0 items-center gap-1.5 pl-3 text-xs text-gold sm:flex">
                 <Icon name="calendar" className="h-3.5 w-3.5" />
                 {days === 0 ? "It's Christmas!" : `${days} day${days === 1 ? "" : "s"} to Christmas`}
               </li>
@@ -133,11 +113,12 @@ function Shell() {
           className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_85%_0%,rgba(199,165,106,0.25),transparent_55%),radial-gradient(ellipse_at_0%_10%,rgba(22,61,50,0.08),transparent_50%)]"
         />
         <div className="relative mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+          {nav.mode === "landing" && <Landing onFind={() => go({ mode: "find", find: "home" })} onKnow={() => go({ mode: "know", know: "home" })} />}
           <div hidden={nav.mode !== "find"}>
             <GiftFinder
               view={nav.find}
-              preset={preset}
               onKnow={() => go({ mode: "know", know: "home" })}
+              onLanding={() => go({ mode: "landing" })}
               onResults={() => go({ find: "results" }, { scroll: false })}
               onHome={() => go({ find: "home" })}
             />
@@ -149,6 +130,7 @@ function Shell() {
               onResults={() => go({ know: "results" }, { scroll: false })}
               onHome={() => go({ know: "home" })}
               onFind={() => go({ mode: "find", find: "home" })}
+              onLanding={() => go({ mode: "landing" })}
             />
           </div>
         </div>

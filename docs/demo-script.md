@@ -19,8 +19,8 @@ offers are cached (6 h) and SerpApi quota isn't spent live. A phone is handy to 
 make things up. GiftWise's focus is AI you can check."
 
 ## 0:15 Find a gift: grounded ideas (75 s)
-1. In the green bar tap **For Mom** (fills "Mom") → $50 · "She likes gardening and mystery novels, and she is always
-   cold." → Find gift ideas. "Every product gets its own picture; tap it for the real store photos."
+1. Start on the **landing page**: "one decision at a time." Tap **Help me find a gift** → the step bar shows Describe them →
+   Mom · $50 · "She likes gardening and mystery novels, and she is always cold." → Find gift ideas. "Every product gets its own picture; tap it for the real store photos."
 2. Point at **"✓ Every reason checked against your own words"** and **What we heard** tags.
 3. On a card: **"Based on what you said: 'she is always cold'"**. If a card shows **Reason edited**, open it:
    "The first model wrote something she never told us. A second model caught it and we removed it."

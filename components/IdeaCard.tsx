@@ -93,7 +93,10 @@ export default function IdeaCard({
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.tile} ${s.text}`}>{s.label}</span>
+                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${s.text}`}>
+                  <span aria-hidden className={`h-2 w-2 rounded-full ${s.dot}`} />
+                  {s.label}
+                </span>
                 {idea.similarTo && (
                   <span className="text-xs text-muted">
                     {idea.similarTo.angle} alternative to {idea.similarTo.name}
@@ -193,7 +196,7 @@ function Evidence({ idea }: { idea: GiftIdea }) {
         <p className="flex flex-wrap items-center gap-1.5 text-muted">
           <span>Based on what you said:</span>
           {idea.evidence.map((q) => (
-            <mark key={q} className="rounded-md bg-gold/20 px-1.5 py-0.5 text-charcoal">
+            <mark key={q} className="rounded-sm bg-gold/15 px-1 italic text-charcoal">
               “{q}”
             </mark>
           ))}
