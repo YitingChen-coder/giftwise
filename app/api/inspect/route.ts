@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { allowedImage, inspectListing } from "@/lib/inspect";
-import { BUSY_MESSAGE, clientIp, globalModelBudget, rateLimit } from "@/lib/rateLimit";
+import { BUSY_MESSAGE, clientIp, crossSite, globalModelBudget, rateLimit } from "@/lib/rateLimit";
 
 const Body = z.object({
   image: z.string().trim().url().max(2000).refine(allowedImage, "image host not allowed"),
@@ -10,6 +10,7 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  if (crossSite(req)) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   if (!rateLimit(`inspect:${clientIp(req)}`, 20, 60 * 60 * 1000)) {
     return NextResponse.json({ error: "You've checked a lot of photos this hour. Please try again a bit later." }, { status: 429 });
   }

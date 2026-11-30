@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { findOffers } from "@/lib/offers";
-import { BUSY_MESSAGE, clientIp, globalModelBudget, rateLimit } from "@/lib/rateLimit";
+import { BUSY_MESSAGE, clientIp, crossSite, globalModelBudget, rateLimit } from "@/lib/rateLimit";
 
 const Query = z.object({
   q: z.string().trim().min(2).max(120),
@@ -10,6 +10,7 @@ const Query = z.object({
 });
 
 export async function GET(req: Request) {
+  if (crossSite(req)) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   const sp = new URL(req.url).searchParams;
   const parsed = Query.safeParse({ q: sp.get("q"), max: sp.get("max"), idea: sp.get("idea") ?? undefined });
   if (!parsed.success) return NextResponse.json({ error: "Invalid search." }, { status: 400 });

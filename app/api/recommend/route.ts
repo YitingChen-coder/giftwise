@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { recommendGifts } from "@/lib/recommend";
-import { BUSY_MESSAGE, clientIp, globalModelBudget, rateLimit } from "@/lib/rateLimit";
+import { BUSY_MESSAGE, clientIp, crossSite, globalModelBudget, rateLimit } from "@/lib/rateLimit";
 
 const Body = z.object({
   prefs: z.object({
@@ -34,10 +34,11 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  if (crossSite(req)) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   if (!rateLimit(`rec:${clientIp(req)}`, 15, 60 * 60 * 1000)) {
     return NextResponse.json({ error: "You've asked for a lot of ideas this hour. Please try again a bit later." }, { status: 429 });
   }
-  if (!globalModelBudget()) return NextResponse.json({ error: BUSY_MESSAGE }, { status: 503 });
+  if (!globalModelBudget(3)) return NextResponse.json({ error: BUSY_MESSAGE }, { status: 503 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "Please fill in who it's for, a budget between $5 and $2,000, and a few details about them." }, { status: 400 });

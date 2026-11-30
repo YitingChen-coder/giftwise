@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { writeNotes } from "@/lib/note";
-import { BUSY_MESSAGE, clientIp, globalModelBudget, rateLimit } from "@/lib/rateLimit";
+import { BUSY_MESSAGE, clientIp, crossSite, globalModelBudget, rateLimit } from "@/lib/rateLimit";
 
 const Body = z.object({
   recipient: z.string().trim().min(1).max(80),
@@ -11,6 +11,7 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  if (crossSite(req)) return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   if (!rateLimit(`note:${clientIp(req)}`, 20, 60 * 60 * 1000)) {
     return NextResponse.json({ error: "You've written a lot of notes this hour. Please try again a bit later." }, { status: 429 });
   }

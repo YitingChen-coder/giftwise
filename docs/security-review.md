@@ -25,9 +25,26 @@ per request, so this pass focuses on cost, input handling, and the new routes. `
 | 16 | Tool use in `/api/similar` (Nov 30) | The model can now trigger store searches, so a request could try to make it spend the SerpApi quota or run long. Listing titles from stores are fed back to the model, so a title could carry instructions (prompt injection). | **Bounded:** at most 2 tool calls and 4 model rounds per request, 700 tokens per round, the existing 20/h per-IP limit and global model budget; the tool only takes a product name (trimmed to 120 chars) that goes to the same SerpApi query path as before, with the 6 h cache; repeats and the original product don't spend a search. The final answer is a strict JSON schema of product suggestions; prices shown as "Store price" come from our own search result, not from the model's text. | `scripts/eval-v3.mjs` prints tool calls per answer (≤ 2). Ask for similar items to the same product twice within 6 h: the second run uses the cache (`cached: true` on the offers it triggered). |
 | 17 | Misleading listings (Nov 30) | A $2.09 listing among ~$30 tool sets became the "best price" and the verdict called it 94% below typical. A shopper could be sent to a part, a listing error, or a scam. | **Fixed:** same-item listings under 40% of the median of the others (3+ needed) are flagged "Unusually low, check first" and can't be the best price or move the verdict (`lib/offers.ts`). | Search "gardening tool set": the cheap outlier shows the amber tag and the best price is the next one. |
 
-## Still to do before Dec 1
-- Turn on Vercel 2FA (#12 above).
-- Run a fresh-session review (`/security-review` in a new Claude Code session) on the final commit, and add its result here.
+## Fresh-session review (Nov 30, final code)
+
+A new Claude Code agent with **no context from the build sessions** reviewed the whole repo as an outside reviewer would (on commit `570e5dc`). It read app/, lib/, components/, scripts/, the config files and `.claude/settings.json`, and ran `npm audit --omit=dev`. It opened no `.env*` file, changed nothing, and made no network calls.
+
+**Result: no high-severity issues.** Its findings, and what we did:
+
+| # | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| R1 | Cost | The global model budget counted 1 per *request*, but one `/api/similar` request can make up to ~6 model calls (4 rounds + listing checks), `/api/recommend` up to 3. So "300/h" really allowed far more calls. | Medium | **Fixed:** `globalModelBudget(calls)` now charges each route its worst-case number of model calls (similar 6, recommend 3, others 1) against 900 calls/h per instance (`lib/rateLimit.ts`). Plus the OpenAI monthly spending limit. |
+| R2 | Rate limiting | Limits and the offers cache are in memory, so they are per serverless instance and reset on cold start; rotating IPs can use up the SerpApi free quota (blocks price lookups, costs no money). | Medium (availability) | **Accepted for the class project**, documented here. Fix if it grows: a shared store (Upstash / Vercel KV) or Vercel WAF rate limiting on `/api/*`. The OpenAI spending limit caps the money side. |
+| R3 | Client IP | Used the first `x-forwarded-for` entry, which Vercel overwrites but other hosts may not. | Low | **Fixed:** prefers `x-vercel-forwarded-for`, then `x-real-ip`. |
+| R4 | Cross-site calls | No Origin check, so another website could make its visitors' browsers call our API and spend quota from many IPs. | Low | **Fixed:** every API route returns 403 when a browser `Origin` header is from another host (`crossSite()` in `lib/rateLimit.ts`). |
+| R5 | Security headers | No clickjacking / nosniff / referrer headers. | Low | **Fixed:** `next.config.ts` sends `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`, `nosniff`, `strict-origin-when-cross-origin`, and a Permissions-Policy. (No full script CSP: Next.js inline scripts would need nonces; not worth the risk two days before the fair.) |
+| R6 | Photo check | The image was downloaded fully before the 1.5 MB check. | Low | **Fixed:** refuses early when `content-length` is over the limit (`lib/inspect.ts`). The host allowlist, https-only, no redirects and 8 s timeout were already in place. |
+| R7 | Dependencies | `npm audit`: the PostCSS copy inside `next` (build time only; we take no user CSS). Fix is the breaking Next 16 upgrade. | Low | **Accepted**, upgrade after the fair. |
+| R8 | Prompt injection | User text and store listing titles reach the model. | Low | **Accepted:** outputs are strict JSON schemas checked by zod, rendered as escaped React text, and the only tool is a bounded price search (see row 16). |
+
+**Verified fine by the reviewer:** no `NEXT_PUBLIC_` variables and no server code in client bundles; no secrets in tracked files or git history; all 5 routes validate with zod, have per-IP limits, generic errors and a single method; every model call has `max_completion_tokens`; tool loops are bounded; no `dangerouslySetInnerHTML`/`eval`; store links filtered to `https://` with `rel="noopener noreferrer nofollow"`; localStorage holds only the gift list and is re-validated on load; `.claude/settings.json` only denies `.env*` reads.
+
+**How to verify the fixes:** `curl -X POST <site>/api/similar -H "Origin: https://evil.example.com" -d '{}'` returns 403; the same request with no Origin returns 400 (validation). `curl -I <site>` shows the headers above.
 
 ---
 

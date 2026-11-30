@@ -51,6 +51,8 @@ async function fetchImage(url: string): Promise<string> {
   if (!res.ok) throw new Error(`image ${res.status}`);
   const type = res.headers.get("content-type") ?? "";
   if (!/^image\/(jpeg|png|webp|gif)/.test(type)) throw new Error("not an image");
+  // Refuse big images before downloading them, when the server says how big they are.
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_BYTES) throw new Error("image too large");
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.byteLength > MAX_BYTES) throw new Error("image too large");
   return `data:${type.split(";")[0]};base64,${buf.toString("base64")}`;
