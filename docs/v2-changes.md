@@ -108,6 +108,17 @@ that calls models "with tools".
 | Searching for clothing (e.g. "fleece jacket") showed at most 8 listings and 3 alternatives. Each Google Shopping search actually returns 40 listings from about 17 stores, plus about 25 more in Google's related style groups, but we only checked the first 16 and kept one listing per store. | The AI relevance check now reads up to 36 listings, including Google's related groups ("Women's fleece jackets", "Full-zip", "Deals"), which cost **no extra search**. The price comparison still takes one listing per store (so it spans stores); other versions and alternatives allow up to 3 per store. "fleece jacket": **22 listings from 14 stores** (was at most 8). |
 | Close-but-different products were hard to browse. | "Worth a look" (3 cards) became **More to explore**: every close match and related style, with chips per Google style group, the first 6 shown and "Show all". The compare-prices sidebar gains a **Store** filter. The best price and verdict still use only same-item, new listings. |
 
+## 2h. Paste a product link to compare it (Nov 30, instructor feedback)
+
+> "Would a user who knows exactly what they want be able to use this as a comparison tool? For example, providing a link to an exact product on Amazon, and then seeing the other retailers selling it, with the different pricing?"
+
+| What changed | How it works |
+| --- | --- |
+| Both search boxes accept a **product link** (Amazon, Walmart, Target, Best Buy, and other stores), including `amzn.to` / `a.co` short links. | `lib/productLink.ts` + `POST /api/link`. Amazon links with a product ID: one SerpApi Amazon lookup gives the exact title, brand, **Amazon's price** and photo (cached 6 h). Other stores: the product name is read from the link itself (`/ip/Fiskars-Ergonomic-Garden-Tool-Set-3-Piece/…`), with no page fetch. Short links: only the redirect target is read, for those two hosts only. |
+| A **"Your link"** card above the price comparison: the pasted store's price next to the best price elsewhere for the same item, new. | "Save $15.11 (35%): $28 at …, vs. $43.11 on Amazon", or "Amazon is already the best price we found", or "No other store sells this exact item new today". When the store's price can't be read, its listing in today's results is used, if there is one. |
+| Sizes kept honest. | The store search drops sizes and counts ("3 Cup", "1 EA"), which narrowed Google's results to unrelated coffee makers; listings are still matched against the full name. A listing that names another size ("8 cup" vs "3 Cup") can't be "same product" or the best price (`sizeConflict` in `lib/matchOffers.ts`). The labeller also no longer calls another model of the same brand ("Bodum Columbia" vs "Chambord") the same product. |
+| Known limit | Google Shopping hardly lists Amazon's own devices (Echo, Kindle), so for those the card honestly says no other store sells the item. |
+
 ## 3. Evidence it works (`docs/eval-results.md`)
 - Reasons with a claim the shopper never made, judged by an independent gpt-4o: **15% → 8%** after the fixes the eval prompted. 22 invented details were caught and rewritten before shoppers saw them.
 - 40/40 reasons show a verbatim quote. 8/8 idea sets cover at least 3 categories. 0 interests dropped after "More practical".

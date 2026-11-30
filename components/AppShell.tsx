@@ -173,8 +173,8 @@ function HeaderSearch({ onSearch, className = "" }: { onSearch: (q: string) => v
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          maxLength={120}
-          placeholder="Search any gift to compare prices, e.g. Bodum French press"
+          maxLength={2000}
+          placeholder="Search a gift or paste a product link to compare prices"
           className="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm text-charcoal placeholder:text-muted focus:outline-none"
         />
       </label>

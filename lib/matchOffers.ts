@@ -36,6 +36,7 @@ const SYSTEM = `You match store listings to what a gift shopper is looking for.
 Label every listing with one tier:
 - same: the listing is exactly what was asked for. For a generic idea ("gardening tool set"), any product of exactly that kind counts. For a specific product ("AirPods Pro 2"), only the same brand, model, and generation. If no generation, size, or capacity was named ("Kindle Paperwhite"), any current standard version of that model counts as same; kids, special, or older editions are line.
 - line: SAME BRAND and product line as a specific product, but a different generation, size, capacity, or bundle (e.g. "AirPods 4" when "AirPods Pro 2" was asked). Never use line for another brand.
+- A different model from the same brand is never same: e.g. "Bodum Columbia" or "Bodum Brazil" when "Bodum Chambord" was asked is line.
 - alternative: the same category from another brand or a close substitute (e.g. Bose or Sony earbuds when "AirPods Pro 2" was asked; a garden kneeler set when "gardening tool set" was asked).
 - irrelevant: only for accessories or parts (case, cover, refill, replacement tips), a single piece when a set was asked for, unrelated merchandise that just shares a theme or character, or a product from a different category.
 Judge from the listing title only. When unsure between same and alternative, choose alternative.`;
@@ -69,6 +70,8 @@ export async function labelOffers(target: string, titles: string[]): Promise<Tie
       // for. Catches e.g. an RTIC tumbler labelled the same product as a "Stanley Quencher 40 oz".
       const strict = l.tier === "same" || l.tier === "line";
       out[l.index] = strict && !sharesNameWord(target, titles[l.index]) ? "alternative" : l.tier;
+      // Guard: a listing that names another size than the one asked for ("8 cup" when "3 Cup" was asked) is another version.
+      if (out[l.index] === "same" && sizeConflict(target, titles[l.index])) out[l.index] = "line";
       seen++;
     }
     if (seen < Math.ceil(titles.length / 2)) {
@@ -96,4 +99,26 @@ const close = (a: string, b: string) => a === b || (Math.min(a.length, b.length)
 export function sharesNameWord(target: string, title: string): boolean {
   const t = nameWords(title);
   return nameWords(target).some((w) => t.some((x) => close(w, x)));
+}
+
+const UNIT: Record<string, string> = { cup: "cup", cups: "cup", oz: "oz", ounce: "oz", ounces: "oz", ml: "ml", l: "l", liter: "l", liters: "l", litre: "l", qt: "qt", quart: "qt", piece: "pc", pieces: "pc", pc: "pc", pcs: "pc", pack: "pk", inch: "in" };
+/** Sizes named in a text, as "3 cup", "40 oz"… (units normalised). */
+export function sizes(text: string): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const m of text.toLowerCase().replace(/\(search:.*\)/, "").matchAll(/(\d+(?:\.\d+)?)[- ]?(cups?|oz|ounces?|ml|liters?|litres?|l|qt|quarts?|pieces?|pcs?|pack|inch)\b/g)) {
+    const unit = UNIT[m[2]] ?? (m[2].startsWith("quart") ? "qt" : m[2]);
+    if (!out.has(unit)) out.set(unit, new Set());
+    out.get(unit)!.add(String(Number(m[1])));
+  }
+  return out;
+}
+/** True when the listing names a size in the same unit as the request, and none of them is the requested size. */
+export function sizeConflict(target: string, title: string): boolean {
+  const want = sizes(target);
+  const have = sizes(title);
+  for (const [unit, vals] of want) {
+    const h = have.get(unit);
+    if (h && ![...h].some((v) => vals.has(v))) return true;
+  }
+  return false;
 }
