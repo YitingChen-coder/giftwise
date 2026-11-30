@@ -2,7 +2,8 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { GiftListProvider, daysUntilChristmas, useGiftList } from "@/lib/giftList";
+import { GiftListProvider, useGiftList } from "@/lib/giftList";
+import { seasonFor, type Season } from "@/lib/season";
 import GiftFinder from "./GiftFinder";
 import Landing from "./Landing";
 import KnowPath from "./KnowPath";
@@ -49,9 +50,11 @@ function Shell() {
     navRef.current = fromV(v);
   }, [v]);
   const [request, setRequest] = useState<{ q: string; n: number } | null>(null);
-  const [days, setDays] = useState<number | null>(null);
+  const [season, setSeason] = useState<Season>(null);
 
-  useEffect(() => setDays(daysUntilChristmas()), []);
+  const seasonParam = params.get("season");
+  // Computed on the client (the visitor's date), so the server-rendered page never disagrees with it.
+  useEffect(() => setSeason(seasonFor(new Date(), seasonParam)), [seasonParam]);
 
   /** Move somewhere new: a new history entry, or `replace` the current one. Next.js keeps useSearchParams in sync. */
   const go = useCallback((patch: Partial<Nav>, opts: { replace?: boolean; scroll?: boolean } = {}) => {
@@ -85,7 +88,7 @@ function Shell() {
         <div className="px-4 pb-3 sm:hidden">
           <HeaderSearch onSearch={searchProduct} className="flex" />
         </div>
-        <nav aria-label="Shop" className="bg-forest text-ivory">
+        <nav aria-label="Shop" className={`bg-forest text-ivory ${season ? `season-bar season-bar-${season.key}` : ""}`}>
           <ul className="mx-auto flex max-w-6xl items-center gap-0.5 overflow-x-auto px-3 py-1.5 text-[13px] [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] sm:px-5 lg:[mask-image:none]">
             <li>
               <SubLink active={nav.mode === "find"} onClick={() => go({ mode: "find", find: "home" })}>
@@ -97,10 +100,10 @@ function Shell() {
                 <Icon name="tag" className="h-3.5 w-3.5" /> Compare prices
               </SubLink>
             </li>
-            {days !== null && days <= 60 && (
+            {season && (
               <li className="ml-auto hidden shrink-0 items-center gap-1.5 pl-3 text-xs text-gold sm:flex">
                 <Icon name="calendar" className="h-3.5 w-3.5" />
-                {days === 0 ? "It's Christmas!" : `${days} day${days === 1 ? "" : "s"} to Christmas`}
+                {season.days === 0 ? `It's ${season.name}!` : `${season.days} day${season.days === 1 ? "" : "s"} to ${season.name}`}
               </li>
             )}
           </ul>
@@ -110,7 +113,7 @@ function Shell() {
       <main className="relative flex-1">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_85%_0%,rgba(199,165,106,0.25),transparent_55%),radial-gradient(ellipse_at_0%_10%,rgba(22,61,50,0.08),transparent_50%)]"
+          className={`season-bg pointer-events-none absolute inset-x-0 top-0 h-[560px] ${season ? `season-${season.key}` : ""}`}
         />
         <div className="relative mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
           {nav.mode === "landing" && <Landing onFind={() => go({ mode: "find", find: "home" })} onKnow={() => go({ mode: "know", know: "home" })} />}
@@ -119,6 +122,7 @@ function Shell() {
               view={nav.find}
               onKnow={() => go({ mode: "know", know: "home" })}
               onLanding={() => go({ mode: "landing" })}
+              onCheckPrice={searchProduct}
               onResults={() => go({ find: "results" }, { scroll: false })}
               onHome={() => go({ find: "home" })}
             />

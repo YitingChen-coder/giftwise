@@ -11,6 +11,8 @@ import { forWhom, styleFor } from "./categories";
 import Icon from "./Icon";
 import Crumbs from "./Crumbs";
 import Steps from "./Steps";
+import GiftInspiration from "./GiftInspiration";
+import FilterPanel, { bucketOf, passes, priceFacet, type Selected } from "./Filters";
 import type { View } from "./AppShell";
 import type { SimilarItem } from "@/lib/similar";
 
@@ -44,12 +46,14 @@ const looksLikePerson = (r: string) => /\p{L}{2,}/u.test(r);
 export default function GiftFinder({
   view,
   onKnow,
+  onCheckPrice,
   onLanding,
   onResults,
   onHome,
 }: {
   view: View;
   onKnow: () => void;
+  onCheckPrice: (name: string) => void;
   onLanding: () => void;
   onResults: () => void;
   onHome: () => void;
@@ -75,7 +79,7 @@ export default function GiftFinder({
   const [profileDirty, setProfileDirty] = useState(false);
   const [check, setCheck] = useState<Pick<RecommendResponse, "grounding" | "coverage"> | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [filter, setFilter] = useState("all");
+  const [sel, setSel] = useState<Selected>({});
   const [sort, setSort] = useState<Sort>("match");
   const recipientRef = useRef<HTMLInputElement>(null);
   const showResults = !!prefs && view === "results";
@@ -107,7 +111,7 @@ export default function GiftFinder({
       setRefinement("");
       setLastRefine(refine ?? (withProfile ? "Updated tags" : ""));
       if (!refine && !withProfile) {
-        setFilter("all");
+        setSel({});
         setSort("match");
       }
       onResults();
@@ -236,12 +240,17 @@ export default function GiftFinder({
     for (const i of ideas) if (i.category) m.set(i.category, (m.get(i.category) ?? 0) + 1);
     return [...m.entries()];
   }, [ideas]);
-  const activeFilter = cats.some(([c]) => c === filter) ? filter : "all";
+  const kinds = (sel.kind ?? []).filter((k) => cats.some(([c]) => c === k));
+  const activeFilter = kinds.length === 0 ? "all" : kinds.length === 1 ? kinds[0] : "";
   const shown = useMemo(() => {
-    const f = activeFilter === "all" ? ideas : ideas.filter((i) => i.category === activeFilter);
+    const f = ideas.filter((i) => passes({ ...sel, kind: kinds }, { kind: i.category ?? "", price: bucketOf(priceOf(i)) }));
     return sort === "match" ? f : [...f].sort((a, b) => (sort === "low" ? priceOf(a) - priceOf(b) : priceOf(b) - priceOf(a)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ideas, activeFilter, sort, offers]);
+  }, [ideas, sel, cats, sort, offers]);
+  const facets = [
+    priceFacet(ideas.map(priceOf)),
+    { key: "kind", title: "Kind of gift", options: cats.map(([c, n]) => ({ value: c, label: styleFor(c).label, count: n, dot: styleFor(c).dot })) },
+  ];
 
   const form = (
     <form
@@ -400,7 +409,7 @@ export default function GiftFinder({
         </button>
       )}
       {!showResults && !firstLoad && (
-        <div className="mx-auto max-w-2xl space-y-6">
+        <div className="mx-auto max-w-3xl space-y-6">
           <Steps current={1} />
           <div>
             <h1 className="font-display text-4xl leading-tight tracking-tight text-forest sm:text-5xl">Who are you shopping for?</h1>
@@ -419,6 +428,17 @@ export default function GiftFinder({
               <Inspire onTheme={applyTheme} onQuizDone={onQuizDone} bare />
             </div>
           </details>
+          <div className="border-t border-line pt-8">
+            <GiftInspiration
+              onCheckPrice={onCheckPrice}
+              onStartFor={(who) => {
+                setRecipient(who);
+                setError("");
+                formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                textRef.current?.focus({ preventScroll: true });
+              }}
+            />
+          </div>
           <p className="text-center text-sm text-muted">
             Already know the product?{" "}
             <button type="button" onClick={onKnow} className="font-semibold text-burgundy underline-offset-4 hover:underline">
@@ -474,6 +494,9 @@ export default function GiftFinder({
                     Not quite right? ↓
                   </a>
                 </div>
+              </div>
+              <div className="hidden lg:block">
+                <FilterPanel groups={facets} selected={sel} onChange={setSel} title="Filter ideas" />
               </div>
               {check && <CheckLine check={check} />}
               {profile && (
@@ -536,7 +559,10 @@ export default function GiftFinder({
 
               {(cats.length > 1 || ideas.length > 1) && (
                 <div className="card flex items-center gap-2 p-1.5">
-                  <div role="group" aria-label="Filter by kind of gift" className="flex min-w-0 flex-1 gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_88%,transparent)] [scrollbar-width:none] sm:[mask-image:none]">
+                  <p className="hidden flex-1 pl-2 text-sm text-muted lg:block">
+                    Showing <strong className="text-charcoal">{shown.length}</strong> of {ideas.length} ideas
+                  </p>
+                  <div role="group" aria-label="Filter by kind of gift" className="flex min-w-0 flex-1 gap-1 lg:hidden overflow-x-auto [mask-image:linear-gradient(to_right,black_88%,transparent)] [scrollbar-width:none] sm:[mask-image:none]">
                     {[["all", ideas.length] as [string, number], ...cats].map(([c, n]) => {
                       const st = styleFor(c);
                       return (
@@ -544,7 +570,7 @@ export default function GiftFinder({
                           key={c}
                           type="button"
                           aria-pressed={activeFilter === c}
-                          onClick={() => setFilter(c)}
+                          onClick={() => setSel({ ...sel, kind: c === "all" ? [] : [c] })}
                           className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                             activeFilter === c ? "bg-forest text-ivory" : "text-charcoal hover:bg-forest/5"
                           }`}
@@ -572,6 +598,14 @@ export default function GiftFinder({
                 </div>
               )}
 
+              {shown.length === 0 && ideas.length > 0 && (
+                <div className="card flex flex-col items-center gap-2 px-5 py-8 text-center">
+                  <p className="font-semibold text-charcoal">No ideas match these filters.</p>
+                  <button type="button" onClick={() => setSel({})} className="btn btn-secondary">
+                    Clear filters
+                  </button>
+                </div>
+              )}
               <ol className={`space-y-4 transition-opacity ${loading ? "opacity-50" : ""}`}>
                 {shown.map((idea, i) => (
                   <IdeaCard

@@ -73,3 +73,7 @@ are. Stuck: (1) a first-time visitor sees too much at once and may not know what
 which pills are static and which are buttons; (3) the "For Mom / For Dad" links in the top bar only prefilled the same
 form, where shoppers expect a new page. Changed the same day: `docs/v2-changes.md` §2e (landing page, one stage per
 screen with a step bar, shortcuts removed, a pill-vs-button rule).
+
+**Feedback, Nov 30 (later).** (1) Learn from Amazon's filter sidebar: price range, type. (2) "Find a gift" is only a
+form; add inspiration by person with prices. (3) Default background most of the year, a Christmas feel when
+Christmas is next. Changed the same day: `docs/v2-changes.md` §2f.

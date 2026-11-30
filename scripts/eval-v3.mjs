@@ -33,6 +33,10 @@ let over = 0;
 let repeats = 0;
 let angleSets = 0;
 let notCheaper = 0;
+let toolCalls = 0;
+let toolFound = 0;
+let verifiedItems = 0;
+let withCheck = 0;
 const rows = [];
 for (const [name, maxPrice, refPrice] of originals) {
   const { status, data } = await post("/api/similar", { name, maxPrice, refPrice });
@@ -45,6 +49,12 @@ for (const [name, maxPrice, refPrice] of originals) {
   over += data.items.filter((i) => i.estPrice > maxPrice).length;
   repeats += data.items.filter((i) => i.name.toLowerCase() === name.toLowerCase()).length;
   notCheaper += data.items.filter((i) => i.angle === "cheaper" && i.estPrice >= refPrice).length;
+  const checks = data.checks ?? [];
+  toolCalls += checks.length;
+  toolFound += checks.filter((c) => c.found).length;
+  withCheck += checks.length ? 1 : 0;
+  const verified = data.items.filter((i) => i.verified?.found);
+  verifiedItems += verified.length;
   const allAngles = ANGLES.every((a) => data.items.some((i) => i.angle === a));
   angleSets += allAngles ? 1 : 0;
   rows.push({
@@ -52,12 +62,17 @@ for (const [name, maxPrice, refPrice] of originals) {
     limit: maxPrice,
     items: data.items.length,
     allAngles,
+    checked: checks.map((c) => `${c.product}${c.found ? " ✓" : " ✗"}`).join("; ").slice(0, 70),
+    verified: verified.length,
     suggestions: data.items.map((i) => `${i.angle}: ${i.name} ~$${i.estPrice}`).join(" | ").slice(0, 160),
   });
 }
 console.table(rows);
 console.log(
   `Similar: ${ok}/${originals.length} answered, ${items} items, ${over} over the limit, ${repeats} repeating the original, ${notCheaper} "cheaper" items not cheaper, ${angleSets}/${ok} sets with all 4 angles`,
+);
+console.log(
+  `Tool use: ${withCheck}/${ok} answers used check_store_price, ${toolCalls} calls (${(toolCalls / Math.max(ok, 1)).toFixed(1)} per answer), ${toolFound}/${toolCalls} found a new listing, ${verifiedItems}/${items} suggestions shown with a real store price`,
 );
 
 if (offersFile) {

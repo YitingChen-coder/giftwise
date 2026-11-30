@@ -34,7 +34,9 @@ make things up. GiftWise's focus is AI you can check."
    photo and tells you if it's really the thing, and what to check before buying."
 7. Type **Bodum French press** in the top search bar (or Compare prices → Popular): straight to prices, same rules:
    4 stores with the same item, the Depop listing labelled **Resale / used** and kept out of the best price, and other
-   Bodum models kept apart as "another version". (Not Kindle/Stanley/AirPods: Google's free results rarely include
+   Bodum models kept apart as "another version". Point at the **filter sidebar** (price, condition, match). In
+   **Similar products**: "The AI has a tool to search real stores. It checked these two, used the real price, and
+   swapped out what stores don't sell." (Not Kindle/Stanley/AirPods: Google's free results rarely include
    the brand's own listing, so they land on alternatives.) Scroll to **Similar
    products**: "Cheaper, upgrade, other brand, different take. And if a search finds nothing, you land here instead of a
    dead end."

@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import FilterPanel, { bucketOf, passes, priceFacet, type FacetGroup, type Selected } from "./Filters";
+import type { Offer } from "@/lib/types";
 import Crumbs from "./Crumbs";
+import Icon from "./Icon";
 import type { View } from "./AppShell";
 import { OffersPanel, Spinner, isComparable, storeName, type OfferState } from "./Offers";
 import SaveButton from "./SaveButton";
@@ -45,6 +48,7 @@ export default function KnowPath({
   const [max, setMax] = useState(2000);
   const [searched, setSearched] = useState<{ q: string; max: number; query: string } | null>(null);
   const [state, setState] = useState<OfferState | undefined>();
+  const [sel, setSel] = useState<Selected>({});
 
   /** label = what the shopper sees and what listings are matched against; query = what we send to the store search. */
   async function search(label: string, budget = max, query = label) {
@@ -53,6 +57,7 @@ export default function KnowPath({
     setProduct(name);
     setSearched({ q: name, max: budget, query: query.trim() });
     setState({ status: "loading" });
+    setSel({});
     onResults();
     window.scrollTo({ top: 0, behavior: "smooth" });
     try {
@@ -74,8 +79,36 @@ export default function KnowPath({
   const best = state?.status === "done" ? state.data.offers.find(isComparable) : undefined;
   const showResults = !!searched && view === "results";
 
+  const all = useMemo(() => (state?.status === "done" ? state.data.offers : []), [state]);
+  const facets: FacetGroup[] = useMemo(() => {
+    const count = (f: (o: Offer) => boolean) => all.filter(f).length;
+    return [
+      priceFacet(all.map((o) => o.price)),
+      {
+        key: "condition",
+        title: "Condition",
+        options: [
+          { value: "new", label: "New", count: count((o) => o.condition === "new") },
+          { value: "resale", label: "Resale or used", count: count((o) => o.condition === "resale") },
+        ].filter((o) => o.count),
+      },
+      {
+        key: "tier",
+        title: "Match",
+        options: [
+          { value: "same", label: "Same product", count: count((o) => o.tier === "same") },
+          { value: "line", label: "Other version", count: count((o) => o.tier === "line") },
+          { value: "alternative", label: "Alternative", count: count((o) => o.tier === "alternative") },
+        ].filter((o) => o.count),
+      },
+    ];
+  }, [all]);
+  const filter = (o: Offer) => passes(sel, { price: bucketOf(o.price), condition: o.condition, tier: o.tier });
+  const anySel = Object.values(sel).some((v) => v.length);
+  const filters = <FilterPanel groups={facets} selected={sel} onChange={setSel} title="Filter listings" />;
+
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className={`mx-auto space-y-6 ${showResults ? "max-w-6xl" : "max-w-3xl"}`}>
       {showResults && searched && (
         <Crumbs
           onBack={() => window.history.back()}
@@ -190,6 +223,22 @@ export default function KnowPath({
       )}
 
       {showResults && searched && (
+      <div className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
+        <aside className="lg:sticky lg:top-32">
+          {state?.status === "done" && all.length > 1 && (
+            <>
+              <div className="hidden lg:block">{filters}</div>
+              <details className="group lg:hidden">
+                <summary className="btn btn-secondary w-full justify-between [&::-webkit-details-marker]:hidden">
+                  Filter listings{anySel ? " (on)" : ""}
+                  <Icon name="chevronDown" className="h-4 w-4 transition group-open:rotate-180" />
+                </summary>
+                <div className="mt-2">{filters}</div>
+              </details>
+            </>
+          )}
+        </aside>
+        <div className="min-w-0 space-y-6">
         <section aria-labelledby="know-results" className="[&>div:last-child>div]:rounded-b-3xl rounded-3xl bg-paper shadow-sm ring-1 ring-line">
           <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-5 sm:px-6">
             <div>
@@ -208,12 +257,18 @@ export default function KnowPath({
             )}
           </div>
           <div className="mt-4">
-            <OffersPanel state={state} budget={searched.max} target={searched.q} onRetry={() => search(searched.q, searched.max, searched.query)} />
+            <OffersPanel
+              state={state}
+              budget={searched.max}
+              target={searched.q}
+              onRetry={() => search(searched.q, searched.max, searched.query)}
+              filter={anySel ? filter : undefined}
+              onClearFilter={() => setSel({})}
+            />
           </div>
         </section>
-      )}
 
-      {showResults && searched && state?.status === "done" && (
+      {state?.status === "done" && (
         <SimilarStrip
           key={`${searched.q}|${searched.max}`}
           name={searched.q}
@@ -229,6 +284,9 @@ export default function KnowPath({
             search(it.name, searched.max, it.searchQuery);
           }}
         />
+      )}
+        </div>
+      </div>
       )}
     </div>
   );

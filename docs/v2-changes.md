@@ -87,6 +87,19 @@ which isn't better than using the form.
 | **Top bar shortcuts removed.** The green bar has only the two sections, Find a gift and Compare prices, plus the Christmas countdown. | (4) |
 | **Pill vs. button rule.** Anything you can press is a rounded button with a border or fill, a hover state, and a hand cursor (set globally for buttons, summaries and selects). Information is never a pill: category labels became colored text with a dot, "Same product" / "Resale / used" / similar-product angles / photo-check results became small square-cornered tags, the page eyebrows lost their outlined pill, and quotes in "Based on what you said" are plain highlighted text. | (3) |
 
+## 2f. AI that checks real stores (tool use), shop filters, gift inspiration, a holiday look (Nov 30)
+Feedback: (1) learn from Amazon's sidebar: price ranges and types to filter by; (2) "Find a gift" was only a form;
+add inspiration, like what suits Mom (a blanket, with a price) or Dad; (3) keep today's background by default, but
+look a little like Christmas when Christmas is the next holiday. And, for the AI focus: the brief asks for an app
+that calls models "with tools".
+
+| Change | Answers |
+| --- | --- |
+| **Tool use.** "Similar products" is now a small agent: the model can call `check_store_price` (real store search) on up to 2 of its suggestions, uses the real price, and swaps out anything stores don't sell. Checked items show the store's photo, price and "Store price, checked now"; a line says how many it checked. Eval in `docs/eval-results.md`. | AI focus |
+| **Filter sidebar.** Price comparison results: Price (Under $25, $25 to $50…), Condition (New / Resale or used), Match (Same product / Other version / Alternative), with counts, "Clear all", and a note when filters hide listings. Filters only change what's listed: the best price and its verdict always use every listing. Gift-idea results: Price and Kind of gift in the sidebar (phones keep the one-row chips). | (1) |
+| **Gift inspiration** on the Find a gift page, under the form: tabs For Mom / Dad / Partner / Friend / Coworker / Kids, four popular picks each with a typical price (labelled "typical"), "See prices" for today's real prices, and "Get ideas picked for your mom instead". | (2) |
+| **Holiday look.** `lib/season.ts` finds the next gift-giving day (Christmas, Valentine's, Mother's and Father's Day). Before Christmas: faint snowflakes, a red-and-green glow, and a ribbon stripe under the green bar; the bar counts down to that day. The rest of the year the default background. `?season=valentine` (or `none`) previews another look. | (3) |
+
 ## 3. Evidence it works (`docs/eval-results.md`)
 - Reasons with a claim the shopper never made, judged by an independent gpt-4o: **15% → 8%** after the fixes the eval prompted. 22 invented details were caught and rewritten before shoppers saw them.
 - 40/40 reasons show a verbatim quote. 8/8 idea sets cover at least 3 categories. 0 interests dropped after "More practical".

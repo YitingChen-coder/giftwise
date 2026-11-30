@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { SimilarItem } from "@/lib/similar";
+import type { SimilarItem, SimilarResult } from "@/lib/similar";
+import Icon from "./Icon";
 import { Spinner, money } from "./Offers";
 
 const ANGLE: Record<SimilarItem["angle"], { icon: string; label: string; cls: string }> = {
@@ -32,7 +33,7 @@ export default function SimilarStrip({
   onPick: (item: SimilarItem) => void;
   onClose?: () => void;
 }) {
-  const [state, setState] = useState<{ status: "loading" } | { status: "error"; message: string } | { status: "done"; items: SimilarItem[] }>({
+  const [state, setState] = useState<{ status: "loading" } | { status: "error"; message: string } | { status: "done"; items: SimilarItem[]; checks: SimilarResult["checks"] }>({
     status: "loading",
   });
 
@@ -46,7 +47,7 @@ export default function SimilarStrip({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Couldn't find similar products.");
-      setState({ status: "done", items: data.items });
+      setState({ status: "done", items: data.items, checks: data.checks ?? [] });
     } catch (e) {
       setState({ status: "error", message: e instanceof Error ? e.message : "Couldn't find similar products." });
     }
@@ -73,7 +74,7 @@ export default function SimilarStrip({
       {state.status === "loading" && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2" aria-live="polite">
           <p className="col-span-full flex items-center gap-2 text-sm text-muted">
-            <Spinner /> Finding similar products…
+            <Spinner /> Finding similar products and checking real stores…
           </p>
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-28 animate-pulse rounded-xl bg-white ring-1 ring-line" />
@@ -90,23 +91,49 @@ export default function SimilarStrip({
       )}
       {state.status === "done" &&
         (state.items.length ? (
+          <>
+          {state.checks.length > 0 && (
+            <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-forest">
+              <Icon name="search" className="h-3.5 w-3.5" />
+              The AI checked {state.checks.length === 1 ? "1 suggestion" : `${state.checks.length} suggestions`} at real stores just now
+              {state.checks.some((c) => !c.found) && " and replaced what it couldn't find"}.
+            </p>
+          )}
           <ul className="-mx-1 mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0">
             {state.items.map((it) => {
               const a = ANGLE[it.angle];
+              const v = it.verified;
               return (
                 <li key={it.name} className="flex w-[78%] shrink-0 snap-start flex-col rounded-xl sm:w-auto bg-white p-3.5 ring-1 ring-line transition hover:shadow-md hover:ring-forest/40">
                   <div className="flex items-center justify-between gap-2">
                     <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${a.cls}`}>
                       <span aria-hidden>{a.icon}</span> {a.label}
                     </span>
-                    <span className="text-sm font-semibold text-forest">~{money(it.estPrice)}</span>
                   </div>
                   <p className="mt-2.5 flex items-center gap-2.5 text-sm font-semibold leading-snug text-charcoal">
-                    <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ivory text-2xl ring-1 ring-line">
-                      {it.icon ?? a.icon}
-                    </span>
+                    {v?.found && v.thumbnail ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={v.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-0.5 ring-1 ring-line" loading="lazy" />
+                    ) : (
+                      <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-ivory text-2xl ring-1 ring-line">
+                        {it.icon ?? a.icon}
+                      </span>
+                    )}
                     {it.name}
                   </p>
+                  {v?.found ? (
+                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                      <strong className="text-forest">{v.priceText}</strong>
+                      <span className="text-muted">at {v.store}</span>
+                      <span className="inline-flex items-center gap-1 rounded bg-forest/10 px-1.5 py-0.5 text-[10px] font-semibold text-forest">
+                        <Icon name="check" className="h-3 w-3" /> Store price, checked now
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-sm">
+                      <strong className="text-charcoal">~{money(it.estPrice)}</strong> <span className="text-muted">AI estimate</span>
+                    </p>
+                  )}
                   <p className="mt-1 flex-1 text-xs leading-relaxed text-muted">{it.note}</p>
                   <button
                     type="button"
@@ -119,10 +146,11 @@ export default function SimilarStrip({
               );
             })}
           </ul>
+          </>
         ) : (
           <p className="mt-3 text-sm text-muted">No similar products within this price limit.</p>
         ))}
-      <p className="mt-3 text-[11px] text-muted">Prices are AI estimates until you compare. Suggestions describe the product only.</p>
+      <p className="mt-3 text-[11px] text-muted">“Store price” means the AI checked it at a real store just now; the rest are estimates until you compare. Suggestions describe the product only.</p>
     </section>
   );
 }

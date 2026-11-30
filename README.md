@@ -5,7 +5,7 @@ AI gift ideas for U.S. holiday shoppers, plus live price comparison across retai
 **Core task (v2):** start either way →
 - **Help me find a gift:** take a 5-question quiz, pick a theme, or describe them → 5 ideas within budget, each with "Based on what you said" evidence → edit the "What we heard" tags or refine in plain words → compare real prices.
 - **I know what I want:** type the product → best price across stores, with a "good price?" verdict against today's stores and alternatives kept apart.
-- **Similar products and AI photo check:** ✦ Similar gives 4 alternatives (cheaper, upgrade, other brand, different take); 🔍 AI photo check reads a listing photo and says whether it's what you want and what to confirm.
+- **Similar products (with tool use) and AI photo check:** ✦ Similar gives 4 alternatives (cheaper, upgrade, other brand, different take), and the model calls a `check_store_price` tool to verify up to 2 of them at real stores; 🔍 AI photo check reads a listing photo and says whether it's what you want and what to confirm.
 - **Landing page and navigation:** a landing page with the two ways in; one stage per screen with a step bar; header search goes straight to prices; ← Back and breadcrumbs on every results page, and the browser Back button works (`?v=` in the URL); filter ideas by kind and sort by price.
 - **Gift list:** ♡ Save any idea or price → a panel grouped by person with budget progress, Idea / Bought / Wrapped status, the card note, and "Copy list". Stored in this browser only.
 
@@ -21,9 +21,11 @@ AI gift ideas for U.S. holiday shoppers, plus live price comparison across retai
 | --- | --- | --- | --- |
 | Ideas + "What we heard" tags | `lib/recommend.ts` | gpt-4o-mini, strict JSON schema, 1,400 tokens | Tags kept only if their quote appears in the shopper's words; ideas over budget dropped; ≥3 categories; every kept interest covered (one retry) |
 | Grounding check | `lib/grounding.ts` | gpt-4o-mini, 800 tokens | Evidence must be verbatim; `mostlySaid()` stops false alarms on things the shopper did say |
-| Offer matching | `lib/matchOffers.ts` | gpt-4o-mini, 600 tokens | "Other version" needs a shared brand/model word; best price is chosen in code (same product, new only); falls back to the word rule |
+| Offer matching | `lib/matchOffers.ts` | gpt-4o-mini, 600 tokens | "Same product" and "Other version" need a shared brand/model/product word; best price is chosen in code (same product, new only); falls back to the word rule |
 | Card note | `lib/note.ts` | gpt-4o-mini, 300 tokens | Facts only from the tags |
-| Eval | `scripts/eval-v2.mjs` | gpt-4o as independent judge | n/a |
+| Similar products (agent with a tool) | `lib/similar.ts` | gpt-4o-mini with **tool calling**: `check_store_price` runs the real store search; first round must check, then the model decides; strict JSON schema for the answer, 700 tokens per round | ≤ 2 checks and 4 rounds; real price replaces the estimate; "cheaper" must be ≥ 5% under the original; repeats and the original don't spend a search |
+| AI photo check | `lib/inspect.ts` | gpt-4o-mini vision, 350 tokens | Allowlisted image hosts, fetched server-side, ≤ 1.5 MB |
+| Eval | `scripts/eval-v2.mjs`, `scripts/eval-v3.mjs` | gpt-4o as independent judge; tool-use metrics | n/a |
 
 v2 still does **not** show price history: no free source was available, and GiftWise never makes up history.
 

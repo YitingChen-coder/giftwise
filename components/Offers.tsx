@@ -27,8 +27,13 @@ export function OffersPanel({
   target,
   onRetry,
   onSimilar,
+  filter,
+  onClearFilter,
 }: {
   state?: OfferState;
+  /** Sidebar filters: only change which listings are listed; the best price and verdict use every listing. */
+  filter?: (o: Offer) => boolean;
+  onClearFilter?: () => void;
   budget: number;
   /** What the shopper is looking for; the AI photo check compares each photo with it. */
   target: string;
@@ -64,9 +69,11 @@ export function OffersPanel({
   }
   const { offers, fetchedAt, overBudgetCount, stats, hiddenCount, labeledBy, hidden = [] } = state.data;
   const time = new Date(fetchedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const main = offers.filter((o) => o.tier !== "alternative");
-  const related = offers.filter((o) => o.tier === "alternative").slice(0, 3);
-  const best = main.find(isComparable);
+  const allMain = offers.filter((o) => o.tier !== "alternative");
+  const best = allMain.find(isComparable);
+  const main = filter ? allMain.filter(filter) : allMain;
+  const related = offers.filter((o) => o.tier === "alternative" && (!filter || filter(o))).slice(0, 3);
+  const filteredOut = filter ? offers.length - offers.filter(filter).length : 0;
 
   return (
     <div className="border-t border-line bg-ivory/70 px-4 py-5 sm:px-6" aria-live="polite">
@@ -113,6 +120,16 @@ export function OffersPanel({
             </p>
           )}
 
+          {filteredOut > 0 && (
+            <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted">
+              Filters are hiding {filteredOut} listing{filteredOut > 1 ? "s" : ""}.
+              {onClearFilter && (
+                <button type="button" onClick={onClearFilter} className="font-semibold text-burgundy underline-offset-4 hover:underline">
+                  Clear filters
+                </button>
+              )}
+            </p>
+          )}
           {main.length > 0 && <OfferTable offers={main} bestLink={best?.link} caption="Same item, different stores" target={target} />}
           {related.length > 0 && <AltCards offers={related} target={target} />}
         </>
