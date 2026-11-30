@@ -8,7 +8,7 @@ offers are cached (6 h) and SerpApi quota isn't spent live. A phone is handy to 
 - [ ] Run the demo once end to end (Mom · $50 · gardening/mystery/cold → Compare on 1–2 ideas → Bodum French press). This warms the
       price cache and confirms OpenAI and SerpApi both answer.
 - [ ] Then open the Gift list and **Clear list**, so the badge starts at 0.
-- [ ] Have `docs/fair/demo-backup.webm` open in another tab (about 100 s, recorded on the live site on Nov 29 with the polished layout: shortcuts, photo check, sort, header search, Back). If Wi-Fi fails,
+- [ ] Have `docs/fair/demo-backup.webm` open in another tab (about 100 s, recorded on the live site on Nov 30, starting on the landing page: shortcuts, photo check, sort, header search, Back). If Wi-Fi fails,
       play it and narrate the same script.
 - [ ] Print or show `docs/fair/giftwise-qr.png` so visitors can try it on their phones.
 - [ ] Check SerpApi searches left this month (dashboard; free plan is 250/month, 205 left on Nov 29). Under ~15 → skip

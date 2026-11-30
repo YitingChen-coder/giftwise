@@ -735,6 +735,7 @@ function SkeletonList() {
   const steps = ["Reading what you told us", "Picking ideas within budget", "Checking every reason against your words"];
   return (
     <div aria-live="polite" className="mx-auto max-w-3xl space-y-4">
+      <Steps current={2} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-white px-4 py-3 text-sm text-muted ring-1 ring-line">
         <Spinner />
         {steps.map((s, i) => (
